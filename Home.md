@@ -22,7 +22,7 @@ The game is simple: drive, shoot zombies, find petrol. The code that builds the 
 | [Buildings and facades](Buildings-And-Facades) | Height from density, six skyscraper styles, the window and door rules, snapping fronts to the road |
 | [Industrial sites](Industrial-Sites) | Where sites go, the local `(u, v)` frame, the layout toolkit, each site type |
 | [Car, cameras and HUD](Car-And-Cameras) | Arcade physics, collision response, jumping off crests, the five cameras, auto-aim |
-| [Railways](Railways) | High-speed lines on viaducts over the highways: the height profile (three attempts), stations, trains to a timetable |
+| [Railways](Railways) | High-speed lines on viaducts beside the highways: why not over them, the clear strip, the height profile (three attempts), stations, solid trains to a timetable |
 | [Compounds and missions](Compounds-And-Missions) | Walled compounds zombies can't enter, their turrets, food depots, and the job board |
 | [The dragon](The-Dragon) | What comes for you after a minute in the air: the hunt, the rope-like spine, fire, being shot down |
 | [Vehicles and helicopters](Vehicles-And-Helicopters) | One vehicle re-dressed per spec, parked vehicles baked into chunks, where they're left, flying, the parachute, tank shells and armour |

@@ -24,6 +24,8 @@ With quality on medium (radius 5) about 95 chunks are loaded (a circle of radius
 
 **Detail fades with distance.** Fine shader detail fades out over tens of metres, which also stops shimmering.
 
+**Solid things that move share one face buffer.** Trains need faces so you can't see through them; they all go into one dynamic face buffer in `fx.js`, next to the line buffer - one more draw call however many trains are in view.
+
 **Parked vehicles are scenery until you take one.** A military base parks about 50 vehicles; as meshes that would be 100 draw calls. They're baked into the chunk's merged geometry instead, and taking one rebuilds just that chunk without it (about 2 ms, once). The vehicles you leave behind share one small mesh, rebuilt only when that list changes. See [Vehicles and helicopters](Vehicles-And-Helicopters#parked-vehicles-cost-nothing).
 
 **Lines are cheaper than windows.** Tall buildings use ribbon glazing (two lines per floor plus mullions) rather than a grid of separate window rectangles (four lines each). See [Buildings and facades](Buildings-And-Facades).

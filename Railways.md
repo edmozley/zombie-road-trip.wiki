@@ -1,35 +1,42 @@
 # Railways
 
-High-speed lines between cities, on viaducts above the highways, with trains you can board.
+High-speed lines between cities, on viaducts beside the highways, with solid trains you can board.
 
-![A train on the viaduct over the highway](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/train-viaduct.png)
+![A train on its viaduct beside the highway](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/train-viaduct.png)
 
 | | |
 |---|---|
-| ![At the station platform](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/train-station.png) | ![Riding the train](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/train-ride.png) |
-| A level platform, the train in, ready to board | Riding at 117 mph, a camera alongside |
+| ![The drone camera: your car and the train beside it](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/train-drone.png) | ![At the station](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/train-station.png) |
+| The drone camera sees your car - the reason the line moved off the road | A station beside the road, the train in, the lift tower down to the pavement |
+| ![Riding the train](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/train-ride.png) | |
+| Riding at 117 mph, a camera alongside | |
 
-`src/rail.js` holds all of it: which lines exist, the height of the track, the viaduct and stations (chunk geometry), and the trains (FX buffer lines, to a timetable).
+`src/rail.js` holds all of it: which lines exist, where the track sits, the height of the track, the viaduct and stations (chunk geometry), and the trains (FX buffer lines and faces, to a timetable).
 
 ## The rules
 
 ```js
-// High-speed railways between cities, on a viaduct above the highways.
+// High-speed railways between cities, on viaducts beside the highways.
 //
 // Rules:
 //  - A line joins each city to the next city along the same highway, up to
 //    8 junctions (6.4 km) away. It passes over the towns and villages between.
-//  - The track rides on a viaduct above the highway, because the highway has
-//    already solved the terrain: graded through hills, bridged over rivers,
-//    and kept clear of buildings. The deck is 8 m above the road, its height
-//    averaged over 120 m so the line flows over humps instead of following
-//    every one - so stations at different heights are no problem: the line
-//    just climbs or falls gently between them.
-//  - Pillars stand in the central reservation, only at block midpoints
-//    (multiples of 50 m plus 25), never where a side street crosses.
-//  - A station at each end, over the highway 200 m out from the city's
-//    junction (so not in the junction), with a lift tower down to the
-//    pavement. Named after the city and the side it's on: "Dunbridge North".
+//  - The track follows the highway, because the highway has already solved
+//    the terrain: graded through hills, bridged over rivers. It runs on a
+//    viaduct 14 m to one side (the west side of a north-south highway, the
+//    north side of an east-west one), 8 m up so side streets pass under it.
+//    Beside the road, not over it: the high cameras still see your car, the
+//    sky stays open, and the train races along next to you.
+//  - A railway keeps its strip clear: town blocks beside the line are set
+//    back (railClearance), so nothing is built under or through it.
+//  - Its height: never under 8 m clearance, high points ramped on 4%,
+//    averaged over 120 m, level through stations - so stations at
+//    different heights are no problem: the line just climbs or falls gently.
+//  - Pillars only at block midpoints (multiples of 50 m plus 25), never
+//    where a side street crosses.
+//  - A station at each end, 200 m out from the city's junction (so not in
+//    the junction), with a lift tower straight down from the platform to
+//    the pavement. Named after the city and the side: "Dunbridge North".
 //  - One train per line shuttles back and forth to a timetable: up to 70 m/s
 //    (about 157 mph), smooth acceleration and braking, 20 s at each end. Its
 //    position is worked out from the clock, so it's always where it should
@@ -37,11 +44,14 @@ High-speed lines between cities, on viaducts above the highways, with trains you
 //  - You board on foot from the lift door when the train is in; your vehicle
 //    stays where you left it.
 //
-// The track is chunk geometry (like the roads); trains are lines in the FX
-// buffer (no draw calls of their own). South is +z and east +x.
+// The track is chunk geometry (like the roads); trains go into the FX
+// buffers: lines, and black faces so they're solid (one draw call for all of
+// them). South is +z and east +x.
 ```
 
-The big decision was where the track goes. Railways are hard in a world like this: they need gentle gradients across hills and rivers, and they mustn't plough through towns. The highways had already solved all three - graded through hills, bridged over rivers, and kept clear of buildings - so the track rides above them. That turned "how do we cope with stations at different heights?" into a question about a smooth profile along a line we already have.
+The big decision was where the track goes. Railways are hard in a world like this: they need gentle gradients across hills and rivers, and they mustn't plough through towns. The highways had already solved the terrain - graded through hills, bridged over rivers - so the track follows them. That turned "how do we cope with stations at different heights?" into a question about a smooth profile along a line we already have.
+
+**First it ran directly over the road**, because the road corridor was already clear of buildings. It worked, but the drone and far cameras looked down on the deck instead of your car, the sky over the road was gone (no landing a helicopter on the highway), and it isn't how high-speed lines are built. So it moved **14 m to one side**, on the verge, still 8 m up so side streets pass underneath - and the train now races along beside you. The price is a strip that has to be kept clear in towns (below).
 
 ## Which lines exist
 
@@ -91,7 +101,8 @@ function profile(world, line) {
   if (line.prof) return line.prof;
   const from = line.s0 - 400, n = Math.ceil((line.s1 + 400 - from) / 5) + 1;
   const road = new Float32Array(n), env = new Float32Array(n), ys = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const [x, z] = railPos(line, from + i * 5); road[i] = world.height(x, z); }
+  // the higher of the road and the ground right under the track
+  for (let i = 0; i < n; i++) { const [x, z] = railPos(line, from + i * 5), [tx, tz] = trackPos(line, from + i * 5); road[i] = Math.max(world.height(x, z), world.height(tx, tz)); }
   const drop = RAIL.grade * 5;
   for (let i = 0; i < n; i++) env[i] = Math.max(road[i], i ? env[i - 1] - drop : -Infinity);
   for (let i = n - 2; i >= 0; i--) env[i] = Math.max(env[i], env[i + 1] - drop);
@@ -124,24 +135,51 @@ Then **stations are held level** - real platforms are flat - at the height that 
 
 It's computed once per line (about 1,300 height lookups, the first time a chunk on that line is built) and after that `railY` is a lookup and an interpolation. Tested on the longest line near the start: 8.0 m minimum clearance, 4.0% steepest, stations at 6 m and 17 m, both dead level.
 
+## Keeping the strip clear
+
+Beside the road, the viaduct and its stations would run through the first row of town buildings. So a railway sets the blocks on its side back from the highway - the same `sideClearance` that keeps buildings off the pavement, raised to 21 m where a line runs (enough for the deck and a station's platforms):
+
+```js
+// How far a town block must keep back from the highway because a railway
+// runs on that side of it: { e, s } for the block's east and south edges
+// (the track is on the west side of a north-south highway and the north side
+// of an east-west one, so it's the blocks to the west / north that give way).
+export function railClearance(world, X0, Z0, X1, Z1) {
+  const md = (v) => ((v % HIGHWAY) + HIGHWAY) % HIGHWAY, out = { e: 0, s: 0 };
+  const covers = (L, s) => L && s > L.s0 - 90 && s < L.s1 + 90;
+  if (md(X1) === 0 && covers(railLine(world, true, X1 / HIGHWAY, Math.floor((Z0 + Z1) / 2 / HIGHWAY)), (Z0 + Z1) / 2)) out.e = RAIL.clear;
+  if (md(Z1) === 0 && covers(railLine(world, false, Z1 / HIGHWAY, Math.floor((X0 + X1) / 2 / HIGHWAY)), (X0 + X1) / 2)) out.s = RAIL.clear;
+  return out;
+}
+```
+
+```js
+// Rule: a railway keeps its strip clear - blocks on its side of the
+// highway are set back far enough for the viaduct and its stations
+const rc = railClearance(world, X0, Z0, X1, Z1);
+const ce = Math.max(sideClearance(world, true, X1, mz), rc.e), cs = Math.max(sideClearance(world, false, Z1, mx), rc.s);
+```
+
+Everything in a block - houses, shops, compounds, trees, boulders - is placed inside the lot, so moving the lot's edge moves all of it. Tested along four lines: nothing taller than 3 m anywhere under the deck or its stations (the only things there are wrecks on side streets passing under, and bridge railings at junctions).
+
 ## Track, pillars and stations
 
 `buildRail` runs from the chunk that owns the highway's centre line - the same chunk that draws the road - and draws the deck (solid faces, so it hides what's behind), rails, sleepers, the overhead wire and masts:
 
 ```js
-// pillars at block midpoints, in the central reservation
+// pillars at block midpoints, on the verge under the track
 for (let s = Math.ceil((lo - 25) / 50) * 50 + 25; s < hi; s += 50) {
   if (s < lo) continue;
-  const [x, z] = railPos(line, s), g = world.height(x, z) - 0.5, top = railY(world, line, s) - 1;
+  const [x, z] = trackPos(line, s), g = world.height(x, z) - 0.5, top = railY(world, line, s) - 1;
   if (top - g < 1.5) continue;
   b.box(x - 0.7, g, z - 0.7, x + 0.7, top, z + 0.7, C.pillar);
   out.colliders.push({ x0: x - 0.7, z0: z - 0.7, x1: x + 0.7, z1: z + 0.7, top });
 }
 ```
 
-Pillars only at block midpoints (multiples of 50 m plus 25): side streets cross the highway at multiples of 50, so a pillar never blocks one (tested: 122 pillars on a 6 km line, none within 6 m of a street). Each is a collider, so you can hit one if you drive down the middle of the road.
+Pillars only at block midpoints (multiples of 50 m plus 25): side streets cross the highway at multiples of 50, so a pillar never blocks one (tested: 472 pillars on four lines, none within 6 m of a street). Each is a collider, on the verge beside the road.
 
-A station is drawn whole by the chunk holding its middle: platforms either side at the train's floor, a yellow line at the edge, a canopy on columns, a sign at each end, and a lift tower down to the pavement with a walkway across. The tower's door is on the pavement (tested: 7.6 m from the centre line - the road is 6 m either side), and its position goes into `out.platforms` for boarding.
+A station is drawn whole by the chunk holding its middle: platforms either side at the train's floor, a yellow line at the edge, a canopy on columns, a sign at each end, and a lift tower straight down from the platform's road-side edge to the pavement. The tower's door is on the pavement (tested: 8.6 m from the centre line - the road is 6 m either side, the pavement 3 m more), and its position goes into `out.platforms` for boarding.
 
 ## Trains: a timetable from the clock
 
@@ -163,6 +201,18 @@ export function trainAt(line, time) {
 There's no simulation: the train's position is a function of the game clock. Each run accelerates at 1.3 m/s², cruises at 70 m/s if the line's long enough (and peaks lower if it isn't), and brakes into the far station; the cycle is a stop, a run, a stop, a run back. Every line gets its own phase (a hash), so trains aren't in step. Because it's a function, a train you weren't near is exactly where it should be when you arrive, and `nextAt` can say "due in 1:20".
 
 The train - two power cars with long sloping noses, two carriages, a blue stripe, a window line, a pantograph - is drawn into the FX buffer every frame, each point at the track's own height, so it rides over the gradients.
+
+**It's solid.** At first trains were lines only, like everything else that moves, so you could see through them. The FX module now has a second dynamic buffer of black faces next to its line buffer, drawn a touch behind the lines (polygon offset) so the neon edges stay crisp:
+
+```js
+this.fpos = new Float32Array(MAXF * 3);
+const fg = new THREE.BufferGeometry();
+fg.setAttribute('position', new THREE.BufferAttribute(this.fpos, 3).setUsage(THREE.DynamicDrawUsage));
+this.faces = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+this.faces.frustumCulled = false;
+```
+
+`drawTrain` adds a quad for each side of each car, the ends, and the nose - about 108 triangles a train. One extra draw call for every train in view, and a few hundred points rewritten a frame. The same buffer could make the dragon or the figure on foot solid too.
 
 ## Boarding and riding
 
@@ -191,7 +241,7 @@ On the train, `ride()` puts you where the train is each frame (so the world stre
 
 ## How it was tested
 
-In a throwaway `tools/logic.html` ([Testing](Testing)): 75 lines within 8 km of the start (0.4 to 6 km long); minimum clearance, steepest gradient and level stations on the longest; pillars clear of every side street; a station at each end; the door on the pavement; chunk build time with the viaduct (4.4 ms); the train never leaving its line, topping out at 157 mph, and never moving more than one frame's worth between frames. In the game (`tools/run.html`): boarding at the door when the train's in, riding at speed, and the pictures above.
+In a throwaway `tools/logic.html` ([Testing](Testing)): 75 lines within 8 km of the start (0.4 to 6 km long); on four lines, the minimum clearance over road and ground (8.0 m), the steepest gradient (4.0%), level stations, nothing tall in the strip, pillars clear of every side street, two stations each, the door on the pavement, chunk build time (3.7 ms) and a solid train (108 triangles); the train never leaving its line, topping out at 157 mph, and never moving more than one frame's worth between frames. In the game (`tools/run.html`): boarding at the door when the train's in, riding at speed, and the pictures above.
 
 ## Related
 
