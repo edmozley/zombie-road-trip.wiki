@@ -151,6 +151,14 @@ From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/do
 - **Parked vehicle colliders are world-axis boxes**, so a vehicle parked at an angle is a little bigger to bump into than it looks.
 - **Farm animals have no colliders** and can't be hurt; the estate pool is only a decal.
 
+## A site's colliders are made outside its draw callback (16 Dec)
+
+`T.at(u, v, draw, cols)` stores `draw` and runs it later, when the chunk is built. Anything the callback pushes into a list that was handed to `T.add` straight after arrives too late: the list was empty when it was added. The mansion's portico did exactly that, so its steps and columns had no colliders and you walked through them (and through the capitols' porticos, built by the same code). Make colliders before the drawing is stored, as `porticoCols` in `mansion.js` now does. See [Estates and farms](Estates-And-Farms#the-house-mansionjs).
+
+## The saved vehicle must fit the starting road (16 Dec)
+
+A visit starts on the highway in the vehicle you were last in. A boat, a fighter jet or a golf cart there made no sense, so `ROAD_START` in `main.js` turns those into the car. See [Vehicles and helicopters](Vehicles-And-Helicopters).
+
 ## Flights and fast jets (16 Dec)
 
 - **A reversing sample takes its heading from the way it came** (`measure()` in `flights.js`), or the pushback's cusp spins the plane round for a frame. See [Flights](Flights).

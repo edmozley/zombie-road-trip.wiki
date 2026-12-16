@@ -355,7 +355,19 @@ Ammo crates load whatever the vehicle's gun fires (`crate` in `GUNS`: 60 rounds,
 
 ## Saving
 
-The kind of vehicle you're in is saved with your kit, with its fuel, armour and ammo; you start the next visit in it, on the usual starting road. Which parked vehicles you've taken isn't saved: reload and they're all back.
+The kind of vehicle you're in is saved with your kit, with its fuel, armour and ammo; you start the next visit in it, on the usual starting road - if it belongs there. A saved boat, fighter jet or golf cart gives you the car instead (it made no sense sitting on the highway); cars, bikes, lorries, tanks and helicopters come back. `?vehicle=` still forces any kind, for testing:
+
+```js
+// which vehicles make sense parked on the highway where a visit starts
+const ROAD_START = (spec, type) => !spec.boat && !spec.jet && type !== 'cart';
+```
+```js
+  // TRAP: you start on the highway, so only bring back what belongs on a road (or can lift off one):
+  // a saved boat, fighter jet or golf cart sat on the tarmac making no sense - you get the car instead
+  if (!params.get('vehicle') && !ROAD_START(SPECS[type], type)) return;
+```
+
+Which parked vehicles you've taken isn't saved: reload and they're all back.
 
 ## How it was tested
 
