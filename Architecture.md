@@ -77,11 +77,12 @@ function frame() {
     car.update(dt, onFoot ? parked : input);
     if (riding) ride(dt);
     else if (flights.flight) fly(dt);
+    else if (golf.on) playGolf(dt);
     else if (onFoot) player.update(dt, footInput);
     // petrol station: stop under the canopy to refuel + patch up
     ...
     for (const p of fx.collect(car)) { ... }
-    if (started && !riding && !flights.flight) shoot(dt);
+    if (started && !riding && !flights.flight && !golf.on) shoot(dt);
     // up in the air, the zombies are left behind (they'd only spawn and vanish under you)
     const highJet = !onFoot && car.spec.jet && car.altitude > 300;
     if ((!flights.flight || flights.flight.pose.agl < 300) && !highJet) zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
@@ -133,7 +134,7 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { animals, events, shows, flights, far, autoland: () => autoland, toggleAutoland,
+window.zrt = { animals, events, shows, flights, far, autoland: () => autoland, toggleAutoland, golf, CLUBS,
   // testing: fly from the airport nearest you to its destination i (on the house)
   fly: (i = 0) => { ... },
   flightCam: (m) => { flightCam = m; },
