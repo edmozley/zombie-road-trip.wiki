@@ -1,1 +1,46 @@
-Welcome to the zombie-road-trip wiki!
+# Zombie Road Trip - developer wiki
+
+![Driving into Dunbridge at dusk](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/city-chase.png)
+
+The game is simple: drive, shoot zombies, find petrol. The code that builds the world is not. This wiki is for anyone who wants to understand or change that code. Every page quotes the real source, and says why it is written the way it is.
+
+## The three ideas everything rests on
+
+1. **The world is a pure function of `(seed, x, z)`.** Nothing about the world is ever saved. Ask "how high is the ground here?", "is there a river?", "which town is this?" and the answer is worked out from noise and hashes on the spot, the same every time. Drive away and the chunk is thrown away; come back and it is rebuilt identically. See [World generation](World-Generation).
+2. **Rules, not randomness.** Randomness only picks between options a rule allows. A power station gets cooling towers *because* a river runs behind it; a front door sits in the middle of the street side *because* the window bays are always an odd number. See [Buildings and facades](Buildings-And-Facades) and [Industrial sites](Industrial-Sites).
+3. **Draw calls are the budget.** It has to hold about 60fps on an ordinary laptop with integrated graphics. So each 100m chunk is at most three draw calls, all the zombies together are one, and all the moving effects together are one. See [Performance rules](Performance-Rules).
+
+## Pages
+
+| Page | What it covers |
+|---|---|
+| [Architecture](Architecture) | The files, how a frame runs, how data flows from `World` to the screen |
+| [World generation](World-Generation) | Noise, settlements, urban density, zones, biomes, and the four height layers |
+| [Rivers and bridges](Rivers-And-Bridges) | Distance-to-river from a noise gradient, levees, the humped deck, three bridge types |
+| [Chunks and streaming](Chunks-And-Streaming) | `GeoBuilder`, building a chunk, the time-budgeted `ChunkManager`, colliders |
+| [The ground shader](Ground-Shader) | One material for every face: surface encoding, grass/sand/rock/snow, four paving styles, water, lit windows |
+| [Buildings and facades](Buildings-And-Facades) | Height from density, six skyscraper styles, the window and door rules, snapping fronts to the road |
+| [Industrial sites](Industrial-Sites) | Where sites go, the local `(u, v)` frame, the layout toolkit, each site type |
+| [Car, cameras and HUD](Car-And-Cameras) | Arcade physics, collision response, jumping off crests, the five cameras, auto-aim |
+| [Zombies and effects](Zombies-And-Effects) | Spawning by density, the AI, and drawing hundreds of zombies into one buffer |
+| [Performance rules](Performance-Rules) | The hard limits and the tricks that keep inside them |
+| [Testing](Testing) | Headless Chrome screenshots, tools pages for pure logic, finding spots to photograph |
+| [Code traps](Code-Traps) | Things a confident edit is most likely to break |
+
+## Also in the repository
+
+- [docs/DESIGN.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/DESIGN.md) - the design rules in plain English
+- [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md) - what's done, known issues, ideas
+- [README](https://github.com/edmozley/zombie-road-trip#readme) - controls, URL options, how to run it
+
+## The grids at a glance
+
+| Unit | Size | Why that size |
+|---|---|---|
+| Terrain sample (`CELL`) | 5m | Fine enough for kerbs and riverbanks, cheap enough to build a chunk in a few milliseconds |
+| Terrain grid lines | every 10m | The wireframe look without drowning the screen in lines |
+| City block / street grid (`BLOCK`) | 50m | A believable town block |
+| Chunk (`CHUNK`) | 100m | Two blocks square; the unit of streaming and drawing |
+| Highway grid (`HIGHWAY`) | 800m | Settlements sit on the intersections, industrial sites inside the squares |
+
+All of them line up: 800 is a multiple of 100 and 50, so a chunk never straddles a highway square and a block never straddles a chunk.

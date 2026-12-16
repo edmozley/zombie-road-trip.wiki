@@ -1,0 +1,106 @@
+# Architecture
+
+Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, no npm and no bundler: `index.html` has an import map that points `three` at the vendored file, and the browser loads `src/main.js` directly.
+
+```html
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js" } }
+</script>
+```
+
+## The files
+
+| File | Lines | What it does |
+|---|---|---|
+| `main.js` | ~330 | Game loop, input, quality presets, the five cameras, shooting, refuelling, URL test options |
+| `world.js` | ~450 | **World rules, pure maths, no rendering.** Noise terrain, biomes, settlements and urban density, rivers, industrial site planning, and the height layers |
+| `chunks.js` | ~860 | Builds one 100m chunk: terrain mesh and grid, water, roads, junctions, bridges, blocks and lots, countryside props. Also `ChunkManager` (streaming and colliders) |
+| `buildings.js` | ~560 | Town architecture: six skyscraper styles, offices and flats, shops, houses, facades, rooftops, street furniture |
+| `sites.js` | ~990 | Industrial site layouts: airport, spaceport, military, power, solar, wind |
+| `geo.js` | ~200 | `GeoBuilder` (faces, decals, lines, surface weights) and 2D footprint helpers |
+| `ground.js` | ~210 | One `ShaderMaterial` for every face in the world |
+| `car.js` | ~360 | Arcade physics, collisions, the car model, the cockpit interior |
+| `zombies.js` | ~230 | Spawning, AI and batched rendering |
+| `fx.js` | ~230 | Pickups, tracers, target marker, spinners, the navigation beacon |
+| `hud.js` | ~300 | DOM HUD, minimap and the NEARBY points-of-interest panel |
+| `sky.js` | ~150 | Sky dome and wrapping clouds |
+| `noise.js` | ~80 | Seeded hash, PRNG and simplex noise |
+
+## The layering
+
+```
+noise.js            hashes, PRNG, simplex noise          (pure)
+   |
+world.js            "what is at (x, z)?"                  (pure, cached per settlement/site)
+   |
+chunks.js  ------>  buildings.js, sites.js                "draw what is in this 100m square"
+   |                     |
+geo.js  <----------------+                                 accumulate triangles + lines
+   |
+ChunkManager        Three.js meshes, scene graph, colliders
+   |
+main.js             car, zombies, fx, hud, cameras read the world and the colliders
+```
+
+The important line is between `world.js` and everything below it. **`world.js` never touches Three.js.** It answers questions about a point: `height(x, z)`, `density(x, z)`, `river(x, z)`, `siteAt(x, z)`, `describe(x, z)`. Because it is pure, the car, the zombies, the chunk builder and the minimap can all ask it the same question and always agree.
+
+## How a frame runs
+
+From `frame()` in `main.js`, in order:
+
+```js
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!paused) {
+    time += dt;
+    readInput();
+    car.update(dt, input);
+    // petrol station: stop under the canopy to refuel + patch up
+    ...
+    for (const p of fx.collect(car)) { ... }
+    if (started) shoot(dt);
+    zombies.update(dt, car, viewDist(), time);
+    fx.update(dt, time, car, target, viewDist());
+    updateCamera(dt);
+  }
+  const pending = chunks.update(car.pos.x, car.pos.z, 5);
+  sky.update(dt, camera);
+  chunks.faceMat.uniforms.time.value = time;   // animates the rivers
+  renderer.render(scene, camera);
+  hud.update(dt, { ... });
+}
+```
+
+Things to notice:
+
+- **`dt` is capped at 0.05s.** A hitch (a tab switch, a slow chunk) can't launch the car through a wall in one giant step.
+- **Chunk streaming runs even while paused**, with a 5ms budget, so the world keeps filling in. See [Chunks and streaming](Chunks-And-Streaming).
+- **Rivers animate through one uniform.** `time` is shared by the face and decal materials, so one assignment moves every river on screen.
+
+## Quality presets
+
+```js
+const QUALITY = {
+  low: { radius: 3, zombies: 120, pixelRatio: 1 },
+  medium: { radius: 5, zombies: 250, pixelRatio: 1 },
+  high: { radius: 7, zombies: 400, pixelRatio: 1.5 },
+};
+```
+
+`radius` is in chunks, so the view distance is `radius × 100m`. `applyQuality()` sets the fog from it (`near = far × 0.3`), and the camera's far plane goes 300m past the fog so tall towers poke out of it.
+
+## Debugging from the console
+
+`main.js` ends with:
+
+```js
+window.zrt = { world, chunks, car, zombies, scene, camera, renderer };
+```
+
+So in the browser console you can ask the world anything, for example `zrt.world.describe(zrt.car.pos.x, zrt.car.pos.z)` or `zrt.world.siteAt(1200, -200)`, or check `zrt.renderer.info.render.calls` for the draw-call count.
+
+## Related
+
+- [World generation](World-Generation) - what `world.js` computes
+- [Performance rules](Performance-Rules) - why the layering looks like this

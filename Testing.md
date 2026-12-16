@@ -1,0 +1,104 @@
+# Testing
+
+There is no Node and no test framework. Testing is done with headless Chrome, in two ways: screenshots of the game for visuals and errors, and small throwaway HTML pages for pure logic.
+
+## URL options for testing
+
+| Option | What it does |
+|---|---|
+| `x`, `z`, `heading` | Start position and direction. `heading=0` faces +z; π/2 faces +x |
+| `cam=0-4` | Camera: chase, far, close, drone, cockpit |
+| `sky=dusk\|day\|night` | Sky mode |
+| `q=low\|medium\|high` | Quality preset |
+| `seed` | World seed (default 1337) |
+| `demo=N` | Auto-start and drive forward for N seconds, firing |
+| `horde=N` | Drop N zombies on the road just ahead |
+| `nav=N` | Preselect the Nth place in NEARBY |
+
+## Screenshots
+
+Use a **fresh browser profile every time**. With Apache's `headers_module` off, a reused profile can serve stale cached modules, and that once produced a fake "teleport" bug that was really old code.
+
+```powershell
+$chrome="C:\Program Files\Google\Chrome\Application\chrome.exe"; $out="C:\temp\zrt"
+Remove-Item -Recurse -Force "$out\chrome-fresh" -ErrorAction SilentlyContinue
+Start-Process -FilePath $chrome -ArgumentList @("--headless=new","--use-angle=swiftshader","--enable-unsafe-swiftshader","--window-size=1280,720","--virtual-time-budget=5000","--enable-logging=stderr","--v=0","--user-data-dir=$out\chrome-fresh","--screenshot=$out\shot.png","http://localhost/zombie-road-trip/?demo=0.01&q=medium&x=3&z=-300&cam=1") -RedirectStandardError "$out\err.txt" -Wait
+Select-String -Path "$out\err.txt" -Pattern "\[zrt\]|Uncaught|Error"
+```
+
+- `--use-angle=swiftshader --enable-unsafe-swiftshader` gives WebGL without a GPU.
+- `--virtual-time-budget` lets the page run its timers and animation frames before the shot.
+- The stderr log carries the console, so `[zrt]` (chunk build timing) and any `Uncaught` errors show up there.
+
+### Hiding the start banner
+
+The "Find petrol. Find ammo. Don't stop." banner fades over 3 seconds of game time, but headless only renders a few frames, so it's still showing in the shot. For clean screenshots (like the ones in this wiki), wrap the game in a same-origin iframe and hide it with CSS. Save this as `tools/shot.html` and screenshot `tools/shot.html?...` with the same query string:
+
+```html
+<!doctype html><html><head><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
+<body><iframe id="f"></iframe><script>
+// Screenshot wrapper: loads the game with the given query and hides the start banner.
+const f = document.getElementById('f');
+f.addEventListener('load', () => { const s = f.contentDocument.createElement('style'); s.textContent = '#msg{display:none!important}'; f.contentDocument.head.appendChild(s); });
+f.src = '../index.html' + location.search;
+</script></body></html>
+```
+
+### What headless can and can't tell you
+
+| Good for | Not good for |
+|---|---|
+| JavaScript errors | Frame rate (SwiftShader is software rendering) |
+| How a place looks | Anything that needs many frames: long drives, AI behaviour over time |
+| Chunk build time per chunk (`[zrt]`) | How it feels to drive |
+
+After a big visual change, the only real performance test is someone's FPS counter (top left) on ordinary hardware.
+
+## Testing pure logic: a tools page
+
+Because `world.js` is pure, you can import it into a throwaway page and ask it questions. Put the page in `tools/` (it's in `.gitignore`), give it an import map, write the results into the DOM, and read them with `--dump-dom`:
+
+```html
+<!doctype html><html><body><pre id="out">working</pre>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+import { World } from '../src/world.js';
+const w = new World(1337), out = {};
+for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+  const s = w.siteForCell(i, j);
+  if (s) out[s.type] = out[s.type] || { name: s.name, cx: s.cx, cz: s.cz };
+}
+document.getElementById('out').textContent = JSON.stringify(out, null, 1);
+</script></body></html>
+```
+
+```
+chrome --headless=new --virtual-time-budget=20000 --dump-dom http://localhost/zombie-road-trip/tools/find.html
+```
+
+### Finding a spot to photograph
+
+The same approach finds places worth looking at: the first site of each type, highway river crossings, a desert stretch. To photograph a site, spawn the car on its access road outside the gate, facing in. In the site's own frame that's `siteToWorld(s, s.gateU, -70)`, and the heading that faces inward is:
+
+```js
+const HEAD = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 };
+```
+
+Don't spawn inside a building: the collision code will push the car out, but the shot will be of a wall. The drone camera (`cam=3`) sits too close to show a whole site; the far camera (`cam=1`) from outside the gate works better.
+
+Delete `tools/` when you're done.
+
+## Testing from the console
+
+In a normal browser, `window.zrt` exposes `world`, `chunks`, `car`, `zombies`, `scene`, `camera` and `renderer`:
+
+```js
+zrt.world.describe(zrt.car.pos.x, zrt.car.pos.z)   // where am I?
+zrt.renderer.info.render.calls                       // draw calls this frame
+zrt.chunks.chunks.size                               // chunks loaded
+```
+
+## Related
+
+- [Performance rules](Performance-Rules)
+- [Code traps](Code-Traps)

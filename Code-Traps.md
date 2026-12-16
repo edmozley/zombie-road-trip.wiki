@@ -1,0 +1,61 @@
+# Code traps
+
+Things a confident edit is most likely to break. Each has bitten, or nearly bitten, already.
+
+## 1. Using the wrong height layer
+
+There are four height functions (see [World generation](World-Generation)). The trap is picking the wrong one:
+
+- **The terrain mesh uses `ground()`**, not `height()`. If it used `height()`, the ground would rise up to meet every bridge deck and the river would be filled in under it.
+- **Anything you stand or drive on uses `height()`.** Using `ground()` for the car or a zombie puts them in the riverbed under a bridge.
+- **Site planning uses `baseHeight()` and `river()`**, never `graded()`, `ground()` or `height()`. See the next trap.
+
+## 2. Recursing through `siteForCell`
+
+```js
+this.sites.set(key, null);            // guard: planning must never recurse
+s = this.planSite(i, j);
+```
+
+`graded()` levels industrial sites, so it calls `siteAt()`. If site planning called `graded()`, it would ask for the site it is in the middle of planning. The guard writes `null` first so that can't loop forever, but the site would then be planned against ground that ignores itself. **Don't remove the guard, and don't call `graded`, `ground` or `height` from `planSite` or `siteOk`.**
+
+## 3. Interpolating across a surface sentinel
+
+The [ground shader](Ground-Shader) reads special values from the per-vertex surface: `x = -1` is a lit window, `x = -2` is water. Values are interpolated across a triangle, so a triangle with one water vertex (-2) and one grass vertex (0) has a band of -1 in between, drawn as a glowing window. **Never put a water or lit vertex in the same face as ordinary ground.** Water gets its own quads at water level for exactly this reason.
+
+## 4. `Math.random()` in world generation
+
+Anything in the world must come from `rand2`, `hash32` or `mulberry32` seeded by position. One `Math.random()` in a chunk builder means a chunk looks different every time it is rebuilt: drive away, come back, and the town has changed. `Math.random()` is fine for zombies, tracers and other effects.
+
+## 5. Seeding by chunk instead of by thing
+
+Seed from the thing's own coordinates: a block from `(bx, bz)`, a site from `(i, j)`. If you seed a block from its chunk and loop through blocks in a different order, or a block ends up built by a different chunk, its random sequence changes. Blocks and sites are seeded by their own coordinates so they come out the same however they're reached.
+
+## 6. A site item drawn by more than one chunk
+
+Site items are **drawn** only by the chunk containing their anchor point, but their **colliders** go into every chunk they overlap (see [Industrial sites](Industrial-Sites)). If you draw something in every chunk it touches, it appears several times on top of itself. If you only put a big collider in its anchor chunk, you can drive through the parts in other chunks. Long lines go through `T.line`, which splits them so each piece belongs to one chunk.
+
+## 7. Removing the collider stamp
+
+`collidersNear` marks each collider it returns with a stamp so a collider copied into several chunks is returned once. Without it, the car is pushed out of the same wall two or three times in one frame and is flung away from it.
+
+## 8. A kerb radius changed in one place only
+
+Junction kerbs are drawn twice: as lines by `cornerKerb()` in `chunks.js` (`cornerRadius()`: 8, 5 or 3m) and as the pavement edge by the ground shader (the same 8, 5, 3 rule in GLSL). Change one and the kerb line and the paving no longer meet.
+
+## 9. Mod values that don't divide the grids
+
+The shader wraps world coordinates to keep floats precise: `mod(vWorld.xz, 4000.0)` for pavements, because 4000 is a multiple of both 50 (streets) and 800 (highways). Pick a wrap that isn't, and every 4km there's a visible seam where the pattern jumps.
+
+## 10. Testing with a stale cache
+
+With Apache's `headers_module` off, a browser can keep old JavaScript modules. A reused headless profile once showed a "teleport" bug that was really old code running. **Use a fresh profile for every headless run**, and Ctrl+F5 in a normal browser after pulling changes. See [Testing](Testing).
+
+## 11. Known gaps (not bugs yet, but they will be)
+
+From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
+
+- **Zombies only check their own chunk's colliders** (`ChunkManager.blocked`), so they can walk through a wreck or prop that pokes over a chunk edge.
+- **Street lamps have no colliders**, so you drive through them.
+- **Town streets dead-end at rivers**: only highways get bridges, by design for now.
+- **In the cockpit view**, the dashboard HUD covers the bottom of the steering wheel.
