@@ -1,6 +1,6 @@
 # On foot
 
-Press **E** with the car nearly stopped and you climb out with a pistol. This page covers the player (`src/player.js`), the shoulder camera, the three aim settings, how zombies switch from the car to you, and game over.
+Press **E** with the car nearly stopped and you climb out with whatever weapons you own (a pistol to begin with; more from the [gun shops](Weapons-And-Gun-Shops)). This page covers the player (`src/player.js`), the shoulder camera, the three aim settings, how zombies switch from the car to you, and game over.
 
 ![On foot with the pistol, facing a horde](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/on-foot.png)
 
@@ -35,7 +35,7 @@ function toggleVehicle() {
 - the car keeps running its physics with the handbrake on (`parked` input), so it settles on slopes;
 - `car.engineOn = false`, so a parked car burns no petrol;
 - "Your car" is added to NEARBY and drawn on the minimap as an orange square. Its position is kept live in case it rolls;
-- the dashboard shows **HEALTH** (you), **CAR** (its armour, so you know whether it's worth walking back to) and **PISTOL** rounds.
+- the dashboard shows **HEALTH** (you), **CAR** (its armour, so you know whether it's worth walking back to) and the weapon in your hands with its ammo (**PISTOL 48**, **SHOTGUN 16**...). **CASH** shows all the time.
 
 You can get out of a wreck, or a car that's out of petrol: the "WRECKED" and "OUT OF PETROL" messages now say "press R, or E to get out".
 
@@ -90,7 +90,7 @@ The middle line is the important one. The car is *meant* to fly off crests. A pe
 The first version was built like a zombie: boxes for the body and head, single lines for the limbs. That reads fine at a distance, but up close (and the player is always up close) it was a box on two sticks. What fixed it:
 
 - **Limbs are tubes.** `limb(a, b, r, c)` draws a narrow square tube between two points: four edges and a square at each end. It works out a side vector at right angles to the limb, so a tube follows the limb at any angle.
-- **Different colours for different parts:** cyan jacket, blue trousers, grey boots, orange backpack, yellow pistol. One colour all over reads as a blob of lines.
+- **Different colours for different parts:** cyan jacket, blue trousers, grey boots, orange backpack. The weapon in your hands is drawn from its own model (see [Weapons and gun shops](Weapons-And-Gun-Shops)). One colour all over reads as a blob of lines.
 - **Boots point forward**, so you can tell which way someone's facing even when you can't see the face.
 - **A backpack.** You mostly see the player from behind, and it gives the back view something to read.
 - **The torso tapers:** hips narrower than shoulders. A plain box reads as a robot.
@@ -147,16 +147,20 @@ Every shot starts from the same ray: from the camera through the centre of the s
 ```js
 camera.getWorldPosition(_o);
 camera.getWorldDirection(_d);
-if (aimMode === 'auto') target = zombies.findTarget(player, 60, 0.7);
-else if (aimMode === 'assist') target = zombies.nearestToRay(_o, _d, PISTOL.range);
+const inv = player.inv, w = WEAPONS[inv.current];
+if (w.kind === 'throw') target = null;
+else if (aimMode === 'auto') target = zombies.findTarget(player, Math.min(w.range, 70), 0.7);
+else if (aimMode === 'assist') target = zombies.nearestToRay(_o, _d, w.range);
 else target = null;
 ...
-let hit = aimMode === 'auto' ? null : zombies.rayHit(_o, _d, PISTOL.range);
-if (!hit && target) {
-  // auto, or an assisted near-miss: the shot goes to the target's chest
-  ...
-}
+// which way the shot goes: the crosshair, unless the aim setting steers it
+// to a target (auto always; assisted only if the exact ray misses)
+const exact = aimMode === 'auto' ? null : zombies.rayHit(_o, _d, w.range);
+_c.copy(_d);
+if (!exact && target) _c.set(target.x - _o.x, target.y + 1.2 - _o.y, target.z - _o.z).normalize();
 ```
+
+What the shot then does depends on the weapon (one ray, eight pellets, a piercing beam, or a thrown grenade): see [Weapons and gun shops](Weapons-And-Gun-Shops).
 
 | Setting | What happens |
 |---|---|
@@ -187,20 +191,9 @@ rayHit(o, d, range, r = 0.38) {
 
 `t` is where the ray, seen from above, passes closest to the zombie. Checking `t < bestT` both rules out zombies behind you (`t < 0`) and keeps only the nearest hit, so a shot never goes through one zombie into another.
 
-### The pistol
+### The weapons
 
-```js
-export const PISTOL = {
-  range: 80,          // metres
-  cooldown: 0.22,     // seconds between shots (hold to keep firing)
-  damage: 1,          // a walker takes two body shots, a runner one
-  headDamage: 3,      // a head shot always kills
-  start: 48,          // rounds you get out of the car with
-  crate: 24,          // rounds in an ammo crate on foot
-};
-```
-
-All the balance numbers are in one place. Shots make noise (`zombies.noise = 4`), so zombies hear you from 160m instead of 70m for four seconds.
+Each weapon's numbers (damage, head damage, rate, range, spread, price, ammo) are in `WEAPONS` in `weapons.js`; see [Weapons and gun shops](Weapons-And-Gun-Shops). You start with a pistol and 48 rounds of 9mm. Shots make noise (`zombies.noise = 4`), so zombies hear you from 160m instead of 70m for four seconds.
 
 ## Zombies come for you
 
@@ -221,12 +214,16 @@ A car rolling at more than 5m/s still knocks zombies down even when you're not i
 
 ```js
 for (const p of fx.collect(player, (q) => q.type !== 'fuel')) {
-  if (p.type === 'ammo') { player.ammo += PISTOL.crate; ... }
+  if (p.type === 'ammo') {
+    // a crate holds half a pack of whatever you're holding
+    const t = WEAPONS[player.inv.current].ammo, n = Math.ceil(AMMO[t].pack / 2);
+    player.inv.ammo[t] += n; ...
+  }
   if (p.type === 'repair') { player.health = Math.min(100, player.health + 40); ... }
 }
 ```
 
-Ammo crates fill the pistol and repair kits heal you. Jerry cans stay where they are, too heavy to carry, so they're still there when you drive back.
+An ammo crate gives half a pack of ammo for the weapon you're holding, and repair kits heal you. Jerry cans stay where they are, too heavy to carry, so they're still there when you drive back.
 
 ## Game over and resurrection
 
@@ -240,7 +237,7 @@ const score = () => zombies.kills * 10 + Math.floor(run.dist / 100);
 
 10 points a kill and 1 per 100m travelled, in the car or on foot, with the best score kept in `localStorage` (`zrt-best`). Distance ignores jumps of more than 50m in a frame, so respawning doesn't count as travelling.
 
-The line under the score is picked at random from `RESURRECT_LINES`. **Resurrect** puts you back in the driver's seat with full health, patches the car to at least 50% armour and 25% petrol, clears zombies within 40m of the car, and starts a new run. **Restart** reloads the game.
+The line under the score is picked at random from `RESURRECT_LINES`. **Resurrect** puts you back in the driver's seat with full health, patches the car to at least 50% armour and 25% petrol, clears zombies within 40m of the car, and starts a new run. You keep your cash and weapons, and the "resurrection kit" includes a pistol and at least 24 rounds, in case you sold yours. **Restart** reloads the game.
 
 ## Testing it
 
@@ -248,7 +245,7 @@ The line under the score is picked at random from `RESURRECT_LINES`. **Resurrect
 |---|---|
 | `?foot=1` | Start on foot |
 | `?aim=mouse\|assist\|auto` | The aim setting |
-| `?demo=N&foot=1` | Keep firing the pistol |
+| `?demo=N&foot=1` | Keep firing |
 
 `window.zrt` now includes `player`, `showGameOver` and `resurrect`, so a wrapper page can trigger the game-over screen for a screenshot. The ray maths and walking collisions were checked with a logic page (see [Testing](Testing)):
 

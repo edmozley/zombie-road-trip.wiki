@@ -154,6 +154,10 @@ A lit window is a small face with `SURF.LIT`, which the [ground shader](Ground-S
 
 `boxFaces(x0, z0, x1, z1)` describes each of a box's four walls as an origin, an `along` direction and an outward normal. `fp(f, u, y, out)` turns "u metres along the wall, at height y, `out` metres in front of it" into a world point. Every facade function works in that wall-local frame, so a window rule is written once and works on all four sides.
 
+## Gun shops
+
+A gun shop is an ordinary `shop()` with a `gun` argument: the same building, but a red neon **GUNS** sign drawn with a little stroke font (`wallText`), a glowing door, and the door registered in the chunk's `out.shops` so you can walk in. One town-centre block in about seven gets one. See [Weapons and gun shops](Weapons-And-Gun-Shops), including the trap that makes wall text come out mirrored.
+
 ## Related
 
 - [World generation](World-Generation) - where density comes from

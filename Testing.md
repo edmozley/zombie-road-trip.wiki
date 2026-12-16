@@ -94,6 +94,10 @@ Delete `tools/` when you're done.
 
 `rayHit`, `nearestToRay` and the player's movement don't need a real world. A logic page can build fake ones: a `world` whose `height()` returns 0, a `chunks` whose `collidersNear()` returns one wall, and zombies as plain `{x, z, y, state}` objects on a `Zombies` made with `Object.create(Zombies.prototype)` (no scene needed). The checks on the [On foot](On-Foot) page were run that way.
 
+### Firing in a test
+
+Headless Chrome runs too few frames for a held trigger to fire much. `zrt.fireOnce()` fires one shot of the current weapon immediately, so a wrapper page can set the inventory, fire each weapon into a `?horde=40`, and write the ammo, kills and cash into its own page. The shop was tested the same way, by opening it with `zrt.openShop()` and clicking its real buttons.
+
 ## Testing from the console
 
 In a normal browser, `window.zrt` exposes `world`, `chunks`, `car`, `zombies`, `scene`, `camera` and `renderer`:

@@ -55,7 +55,15 @@ With Apache's `headers_module` off, a browser can keep old JavaScript modules. A
 
 `forward = (sin h, cos h)`, and the car's and player's local +x is their **left**. So turning right means *decreasing* the heading: mouse look does `heading -= movementX * sens`, and the right-hand vector is `(-cos h, sin h)`. The driver's door is on that side, because it's a UK right-hand-drive car. Get the sign wrong and the mouse turns the wrong way, or you climb out of the passenger door.
 
-## 12. Known gaps (not bugs yet, but they will be)
+## 12. Text on a wall comes out mirrored
+
+A wall's `along` direction (from `boxFaces`) runs to the **left** of someone standing in front of it. Lay letters out with `u` increasing and every sign reads backwards. `wallText` in `buildings.js` lays them out with `u` decreasing. See [Weapons and gun shops](Weapons-And-Gun-Shops).
+
+## 13. Hooks set before the thing exists
+
+`main.js` declares `let chunks = null, zombies = null;` and creates them further down. Anything that sets a property on them (`zombies.onKill = ...`) has to come after they're created, or the game throws before the first frame.
+
+## 14. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 

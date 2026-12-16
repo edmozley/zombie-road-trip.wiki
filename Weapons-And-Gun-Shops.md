@@ -1,0 +1,249 @@
+# Weapons and gun shops
+
+Kills earn cash. Gun shops in town centres sell five weapons and their ammo, and buy them back at half price. This page covers `src/weapons.js` (the weapons, their models, grenades), `src/shop.js` (the shop page), where shops are built, and how each weapon fires.
+
+![Inside Dunbridge Arms: the laser rifle on the turntable](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/shop-laser.png)
+
+## The decisions behind it
+
+| Decision | Why |
+|---|---|
+| **Money is pounds**, £10 a walker and £15 a runner, in the car or on foot. You start with £100 | UK setting; runners are harder to hit |
+| **Shops buy back at half price** (`SELL_RATE = 0.5`), weapons and ammo alike | The classic shop rule: selling is a way out of a jam, not a way to make money |
+| **Each weapon has its own ammo**, bought in packs. A new gun comes with one pack | So a new gun works straight away, and cheap guns stay useful when the dear ones run dry |
+| **Gun shops only in town and city centres** | They're shops: they belong where the shops are |
+| **The shop page pauses the game** | You're inside, browsing |
+| **One model per weapon, used in the hands and the shop** | It looks the same in both places, and there's only one to maintain |
+| **The shop's 3D view gets its own renderer, created on open and disposed on close** | It costs the game nothing while you're driving about |
+
+## The weapons
+
+All the numbers live at the top of `weapons.js`:
+
+```js
+export const WEAPONS = {
+  pistol: {
+    name: 'Pistol', kind: 'ray', ammo: '9mm', price: 150,
+    damage: 1, head: 3, cooldown: 0.22, range: 80, spread: 0,
+    ...
+  },
+  shotgun: {
+    name: 'Shotgun', kind: 'spread', ammo: 'shells', price: 450,
+    pellets: 8, damage: 1, head: 2, cooldown: 0.85, range: 35, spread: 0.07, knock: 14,
+    ...
+```
+
+| Weapon | Price | Ammo (pack, price) | Kind | In short |
+|---|---|---|---|---|
+| Pistol | £150 | 9mm (24, £20) | `ray` | Two body shots or one head shot |
+| Shotgun | £450 | shells (8, £30) | `spread` | Eight pellets in a 0.07 rad cone, 35 m range, big knockback |
+| Machine gun | £900 | 5.56 (60, £45) | `ray` | 13 shots a second with a little spread |
+| Hand grenades | - | grenades (3, £75) | `throw` | Lobbed, 2.2 s fuse, kills everything within 7.5 m |
+| Laser rifle | £2,000 | power cells (12, £90) | `beam` | Pierces every zombie in line, 140 m |
+
+Grenades are their own ammo: "owning" them just means having at least one (`owns()`).
+
+`stats` on each weapon (0..1) only drive the bars in the shop. The text beside each bar comes from the real numbers.
+
+## The models
+
+Each model is a list of line segments in "model space": metres, `+z` along the barrel, `+y` up, `+x` to the left (the same handedness as the player and the car), origin where the right hand holds it. A small builder gives `box`, `tube` and `ringZ`:
+
+```js
+laser() {
+  const { s, box, seg, tube, ringZ } = builder();
+  box(-0.035, -0.03, -0.2, 0.035, 0.07, 0.18, C.steel);         // body
+  tube(0, 0.02, 0.18, 0.62, 0.016, 8, C.dark);                   // barrel
+  for (let z = 0.24; z <= 0.52; z += 0.07) ringZ(0, 0.02, z, 0.04, 10, C.laser);   // focusing coils
+  ringZ(0, 0.02, 0.62, 0.026, 10, C.glow);                       // emitter
+  ...
+```
+
+The models are real size. Two places use them:
+
+- **In the hands** (`player.draw`), each segment is scaled 1.3×, tilted by the aim pitch, moved to the hands, and written into the FX buffer. At real size a gun is a few thin lines from over the shoulder, so the hands cheat, as most games do.
+- **In the shop**, `weaponMesh(id)` turns the same list into one `LineSegments`, and the turntable scales it to fit: most weapons to 2.4 units, the pistol to 1.6, the grenade to 1.1 (blown up to rifle size it looks like a giant pineapple).
+
+## Firing: one ray, four kinds
+
+Every shot starts from the camera through the centre of the screen, where the crosshair is. The aim setting decides what happens when that ray misses. The weapon's `kind` decides what the shot does:
+
+```js
+const exact = aimMode === 'auto' ? null : zombies.rayHit(_o, _d, w.range);
+_c.copy(_d);
+if (!exact && target) _c.set(target.x - _o.x, target.y + 1.2 - _o.y, target.z - _o.z).normalize();
+
+if (w.kind === 'beam') {
+  // the laser burns through everything in line
+  for (const h of zombies.rayHitAll(_o, _c, w.range)) zombies.hit(h.z, w.damage, _c.x * 4, 3, _c.z * 4);
+  ...
+}
+const n = w.kind === 'spread' ? w.pellets : 1;
+for (let i = 0; i < n; i++) {
+  jitter(_c, w.spread, _p);
+  const hit = zombies.rayHit(_o, _p, w.range);
+  ...
+```
+
+- **`ray`** (pistol, machine gun): one `rayHit`, with `jitter` adding the machine gun's spread.
+- **`spread`** (shotgun): the same, eight times, each pellet jittered within the cone.
+- **`beam`** (laser): `rayHitAll` returns *every* zombie the ray passes through, nearest first, and hits them all. The tracer stays for 0.14 s and is drawn as three lines, so it reads as a beam.
+- **`throw`** (grenade): no ray at all. See below.
+
+### jitter: a random direction in a cone
+
+```js
+function jitter(dir, spread, out) {
+  if (!spread) return out.copy(dir);
+  _u.set(-dir.z, 0, dir.x).normalize(); _v.crossVectors(dir, _u);
+  const a = Math.random() * Math.PI * 2, r = spread * Math.sqrt(Math.random());
+  return out.copy(dir).addScaledVector(_u, Math.cos(a) * r).addScaledVector(_v, Math.sin(a) * r).normalize();
+}
+```
+
+`_u` and `_v` are two directions at right angles to the shot. The pellet is pushed a random angle round the cone and a random distance out. The `sqrt()` matters: without it, pellets bunch in the middle of the cone, because a uniform random radius puts as many pellets in the tiny inner circle as in the big outer ring.
+
+## Grenades
+
+![A shotgun blast into the horde](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/shotgun-firing.png)
+
+`Grenades` keeps a list of grenades in flight and the blasts going off:
+
+```js
+throw(from, dir, speed = 17) {
+  this.list.push({
+    x: from.x, y: from.y, z: from.z,
+    vx: dir.x * speed, vy: dir.y * speed + 6.5, vz: dir.z * speed,     // +6.5: a lob, not a toss
+    t: WEAPONS.grenade.fuse, spin: 0,
+  });
+}
+```
+
+Each frame a grenade falls under gravity, bounces off the ground keeping 35% of its upward speed and 60% of its forward speed, and is stopped by walls. When the fuse runs out, `main.js` handles the blast:
+
+```js
+for (const b of grenades.update(dt)) {
+  zombies.blast(b.x, b.y, b.z, WEAPONS.grenade.radius);
+  ...
+  if (onFoot && dp < R) player.health = Math.max(0, player.health - 120 * (1 - dp / R));
+  ...
+  if (dc < R) car.health = Math.max(0, car.health - 45 * (1 - dc / R));
+```
+
+`zombies.blast()` kills every zombie in the radius and throws it outwards and upwards, harder the closer it was. The blast hurts you too: 120 × (1 - distance / 7.5), so it kills you within about 1.2 m and takes a third of your health at 5 m. It also damages the car. The fireball is five rings of lines and ten spikes, orange fading to red over 0.6 s, drawn into the FX buffer.
+
+## Cash
+
+```js
+// every kill pays, in the car or on foot (a runner is worth more)
+zombies.onKill = (z) => { player.inv.cash += z.runner ? KILL_CASH.runner : KILL_CASH.walker; };
+```
+
+`Zombies.hit()` calls `onKill` whenever something dies, whatever killed it: a bullet, a grenade, or the car's bumper. The inventory lives on the player, so it carries across getting in and out of the car. The dashboard shows **CASH** all the time.
+
+TRAP: this line must come *after* `zombies = new Zombies(...)` in `main.js`. The first version set it next to the player, before the zombies existed, and the game didn't start.
+
+## Where gun shops go
+
+![A gun shop in Dunbridge](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/gun-shop.png)
+
+```js
+// Rule: gun shops trade in town and city centres, roughly one block in
+// seven (a little more in cities), at most one per block, in a shop unit
+let gunShop = d >= ZONE.TOWN && rand2(bx, bz, world.seed, 41) < (d >= ZONE.CITY ? 0.18 : 0.14);
+```
+
+The block rolls once (seeded, so it's always the same block), and the first shop unit built in that block becomes the gun shop. Its name is the town's name plus one of Arms, Guns & Ammo, Armoury, Firearms or Outfitters ("Dunbridge Arms"). Around the start city that gives about 11 gun shops in the 169 chunks nearest the spawn: a couple per town.
+
+A gun shop is an ordinary `shop()` with a `gun` argument. The building is the same, but:
+
+- the sign is dark red with **GUNS** in red neon letters;
+- the door glows red (this one's open);
+- the door is recorded in the chunk's `out.shops`, 1.6 m out from the wall, with the wall's outward direction:
+
+```js
+const d = fp(F, doorU, base, 1.6);
+out.shops.push({ id: ..., name: gun.name, x: d[0], y: d[1], z: d[2], nx: F.n[0], nz: F.n[1] });
+```
+
+Shops come and go with their chunks, like petrol stations. `main.js` checks every frame whether you're within 2.8 m of a door, and if so shows **E enter Dunbridge Arms**. Gun shops are also in NEARBY (up to two at a time, like petrol stations) and on the minimap as red squares.
+
+### Neon letters, and the mirrored-sign trap
+
+```js
+// TRAP: a wall's `along` direction runs to the LEFT of someone standing in
+// front of it looking at it (see boxFaces), so text is laid out with u
+// DECREASING as you read, or every sign comes out mirrored.
+function wallText(b, f, uc, y0, h, text, col, out = 0.35) {
+```
+
+`GLYPHS` is a tiny stroke font: each letter is a few polylines in a 0.6 × 1 box. Only G, U, N and S exist so far; add letters there as signs need them.
+
+## The shop page
+
+`shop.js` is a DOM overlay (`#shop` in `index.html`, styled in `style.css`) with one WebGL canvas in the middle.
+
+| Part | What it shows |
+|---|---|
+| Header | The shop's name, your cash, Leave |
+| Tabs | Buy (everything in stock) and Sell (your weapons and ammo) |
+| Left | The list, with prices and Owned / ×3 badges |
+| Middle | The turntable |
+| Right | Blurb, stat bars, the price with Buy or Sell, and the ammo for it |
+
+The **Buy** button is disabled with a reason ("You need £1,480 more") rather than hidden. The shopkeeper greets you and comments on each sale.
+
+![The Sell tab](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/shop-sell.png)
+
+### The turntable
+
+```js
+startViewer() {
+  ...
+  this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+```
+
+A second, transparent `WebGLRenderer`, made when the shop opens and destroyed (with `forceContextLoss()`) when it closes. Its scene is a turntable of rings and spokes, the weapon, and a **reflection**: the same geometry with `scale.y = -1` under the table at 16% opacity. The weapon turns slowly and bobs; drag it to spin it.
+
+The glow is CSS, not WebGL:
+
+```css
+#shop-view canvas { ...
+  filter: drop-shadow(0 0 4px rgba(120, 240, 255, 0.9)) drop-shadow(0 0 14px rgba(60, 232, 255, 0.45)); }
+```
+
+Two drop shadows on the transparent canvas give every line a neon halo for free. Bloom in WebGL would need post-processing passes.
+
+The page uses a clean sans font ("Segoe UI"), unlike the monospace HUD, so it reads like a slick online shop rather than part of the dashboard. The glass is `backdrop-filter: blur()` over the paused game, with a gradient sheen across the top.
+
+![Hand grenades in the shop](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/shop-grenades.png)
+
+### Keys
+
+While the shop is open it has the keyboard (the game's keydown handler hands everything to `shop.key()`): ↑ ↓ to choose, ← → or Tab to switch between Buy and Sell, Enter to press the main button, E or Esc to leave.
+
+## Switching weapons
+
+On foot: **Q** or the mouse wheel cycles through the weapons you own; **1-5** pick one directly (in the car, 1-3 still set the quality). A crate on foot gives half a pack of whatever you're holding.
+
+## Testing it
+
+Headless Chrome runs too few frames to watch a shot land, so `window.zrt.fireOnce()` fires one shot of the current weapon immediately. Three test pages were used:
+
+- **Shop (9 checks):** opens and pauses; buying a shotgun (cost, owned, comes with shells, button turns to Owned); buying ammo; the laser too dear with "You need £1,480 more"; grenades; selling back at half; selling ammo; Esc leaves. All pass, clicking the real buttons.
+- **Grenades (7 checks):** goes off at 2.2 s; lands about 17 m away; arcs up to 2.4 m; ends on the ground; stopped by a wall; kills the three zombies inside 7.5 m but not one at 9 m; throws them outwards. All pass.
+- **Firing into a horde:** each weapon uses its own ammo and each kill pays £10; two laser shots killed four zombies in a line.
+
+![The laser burning through a queue](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/laser-firing.png)
+
+## Not done yet
+
+- **Cash and weapons aren't saved**: a reload starts you with £100 and a pistol.
+- **Bullets, beams and pellets go through buildings.**
+- **No car upgrades** in the shop (turret ammo, armour).
+
+## Related
+
+- [On foot](On-Foot) - the player, the aim settings, the shoulder camera
+- [Buildings and facades](Buildings-And-Facades) - `shop()` and the facade rules
+- [Zombies and effects](Zombies-And-Effects) - `rayHit`, `rayHitAll`, `blast`

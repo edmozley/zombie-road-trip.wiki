@@ -20,7 +20,9 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `geo.js` | ~200 | `GeoBuilder` (faces, decals, lines, surface weights) and 2D footprint helpers |
 | `ground.js` | ~210 | One `ShaderMaterial` for every face in the world |
 | `car.js` | ~360 | Arcade physics, collisions, the car model, the cockpit interior |
-| `player.js` | ~190 | On foot: walking, jumping, collisions, the pistol and the figure. See [On foot](On-Foot) |
+| `player.js` | ~210 | On foot: walking, jumping, collisions, the inventory and the figure. See [On foot](On-Foot) |
+| `weapons.js` | ~260 | The five weapons, their models, prices and ammo; thrown grenades. See [Weapons and gun shops](Weapons-And-Gun-Shops) |
+| `shop.js` | ~270 | The gun shop page and its own turntable renderer |
 | `zombies.js` | ~230 | Spawning, AI and batched rendering |
 | `fx.js` | ~230 | Pickups, tracers, target marker, spinners, the navigation beacon |
 | `hud.js` | ~300 | DOM HUD, minimap and the NEARBY points-of-interest panel |
@@ -63,7 +65,7 @@ function frame() {
     for (const p of fx.collect(car)) { ... }
     if (started) shoot(dt);
     zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
-    fx.update(dt, time, who, target, viewDist(), (f) => player.draw(f));
+    fx.update(dt, time, who, target, viewDist(), (f) => { player.draw(f); grenades.draw(f); });
     updateCamera(dt);
   }
   const focus = onFoot ? player : car;
@@ -99,7 +101,7 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect };
+window.zrt = { fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { ... } };
 ```
 
 So in the browser console you can ask the world anything, for example `zrt.world.describe(zrt.car.pos.x, zrt.car.pos.z)` or `zrt.world.siteAt(1200, -200)`, or check `zrt.renderer.info.render.calls` for the draw-call count.
