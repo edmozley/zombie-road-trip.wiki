@@ -96,7 +96,16 @@ spawn(px, pz, viewDist) {
 - Never inside a building or in the river.
 - Zombies further than the fog plus 60m are removed, and new ones spawn to keep the population at the quality preset's maximum, at most six per frame.
 
-12% of zombies are **runners**: 5-7m/s instead of 1-2m/s, but only 1 hit point instead of 2.
+12% of zombies are **runners**: 3-3.8 m/s instead of 0.9-1.6 m/s, but only 1 hit point instead of 2.
+
+**Rule: every zombie is slower than you walk** (4.2 m/s; 7.6 sprinting). Ed: if one comes up behind you and starts eating you, you should be able to run a few steps, put some distance between you, then turn and shoot. Runners used to be 5-7 m/s, as fast as your sprint, so one on your back couldn't be shaken off:
+
+```js
+      // Rule: every zombie is slower than you walk (4.2 m/s) - one on your back
+      // can be shaken off: a few strides (twice as fast sprinting) and you can
+      // turn round and shoot. Runners are the quick ones, still under a walk
+      speed: runner ? 3 + Math.random() * 0.8 : 0.9 + Math.random() * 0.7,
+```
 
 ## Weapons against them
 

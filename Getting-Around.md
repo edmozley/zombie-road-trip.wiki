@@ -61,10 +61,10 @@ Four things added together on 16 Dec (Ed: "a landing screen where you can choose
         if (st) {
           if (c && !capitals.has(c)) { capitals.add(c); const cap = w.capitalOf(c); if (cap) c._capitalName = cap.s.name; }
           const capital = c && c._capitalName === st.name && w.capitalOf(c) && w.capitalOf(c).s === st;
-          this.add({ id: `s${i},${j}`, name: st.name, kind: st.kind, x: st.x, z: st.z, arrive: 80, country: c && c.name, capital });
+          this.add({ id: `s${i},${j}`, name: st.name, kind: st.kind, x: st.x, z: st.z, arrive: 80, country: c && c.name, capital, size: st.radius * 1.6 });
         }
         const s = w.siteForCell(i, j);
-        if (s) { const g = siteGate(s); this.add({ id: `x${i},${j}`, name: s.name, kind: s.type, x: g.x, z: g.z, heading: g.heading, arrive: 30, country: c && c.name }); }
+        if (s) { const g = siteGate(s); this.add({ id: `x${i},${j}`, name: s.name, kind: s.type, x: g.x, z: g.z, heading: g.heading, arrive: 30, country: c && c.name, cx: s.cx, cz: s.cz, size: Math.max(s.L, s.D) }); }
       }
       this.radius = r * HIGHWAY;
       yield r;
@@ -75,6 +75,51 @@ Four things added together on 16 Dec (Ed: "a landing screen where you can choose
 **Search** matches the name, the kind ("golf club", "airport") and the country. **Categories** group the kinds: Towns, Airports, Golf, Robots v zombies, Racing, Estates, Capitals, Military, Industry, and Nearby (petrol stations, gun shops, compounds, robot pits, stations and so on, which come from NEARBY's own list, `hud.poiAll`). The list shows the 80 nearest matches.
 
 **Go** sets the HUD's waypoint, the same one Tab and NEARBY use. Its readout is now a big arrow at the top of the screen. It turns with you (relative to where you're facing), and shows the distance and the name. It clears when you arrive.
+
+## The preview: see it before you go
+
+Ed asked whether the sat nav could show what a place looks like, "but maybe it can't as it has to be generated when you are close". It can: the world is a pure function of the seed, so any place's chunks can be built anywhere, at any time.
+
+| | |
+| --- | --- |
+| ![Dunbridge Colosseum](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/nav-preview-colosseum.png) | ![Bradbridge Golf Club](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/nav-preview-golf.png) |
+| ![Ashchester International Airport](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/nav-preview-airport.png) | ![A compound in town](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/nav-preview-city.png) |
+
+```js
+//  - the PREVIEW shows what the place you've picked actually looks like: the
+//    world is a pure function of the seed, so its chunks can be built
+//    anywhere, any time - a second, small ChunkManager builds the ground
+//    round the place (a few milliseconds a frame, nearest first) into its own
+//    scene, and its own little renderer circles it from the air. Nothing of
+//    it touches the world you're in; it's all thrown away when you close
+```
+
+`Preview` (in `satnav.js`) builds the view in steps:
+
+1. **Its own world:** a second `ChunkManager`, with its own scene and its own small `WebGLRenderer` (like the gun shop's turntable).
+2. **Where to look:** for a site, its centre and size. For a town, its centre and radius. For a nearby thing, 60 m round it.
+3. **How much to build:** the camera stands back 0.85 × the place's size (110-560 m). The preview builds 2-4 chunks round the place, 6 ms a frame, nearest first, so it fills in within a second or two.
+4. **The view:** the camera circles slowly from the air, starting on the gate side. Small places in town are looked down on steeply (1.3 × as high as it is far), or the towers round them get in the way.
+5. **The look:** fog and the background take the main sky's horizon colour.
+6. **Clean up:** closing the sat nav unloads every preview chunk.
+
+```js
+  // a new place: where to look, how far out, how much of the world to build
+  show(e, sky) {
+    if (!e) { this.e = null; return; }
+    if (this.e && this.e.id === e.id) return;
+    this.e = e;
+    const size = e.size || 60;
+    this.cx = e.cx ?? e.x; this.cz = e.cz ?? e.z;
+    this.dist = Math.max(110, Math.min(560, size * 0.85));
+    this.chunks.radius = Math.max(2, Math.min(4, Math.ceil((size * 0.55 + this.dist * 0.4) / CHUNK)));
+    this.a = Math.atan2(e.x - this.cx, e.z - this.cz) || 0.6;        // start looking from the gate side
+    if (sky) { this.scene.fog.color.copy(sky); this.renderer.setClearColor(sky); }
+    this.scene.fog.near = this.dist * 0.9; this.scene.fog.far = this.dist + this.chunks.radius * CHUNK * 0.9;
+    this.cam.far = this.scene.fog.far + 200; this.cam.updateProjectionMatrix();
+    this.ready = false;
+  }
+```
 
 ## Teleport, and never somewhere daft
 
