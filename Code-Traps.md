@@ -123,7 +123,15 @@ Every cell's site comes from one roll. Add a type to the weighted pick and many 
 
 A field knows it's next to a farm by repeating `buildBlock`'s farm tests for its neighbours (`farmAt` in `chunks.js`). Add a condition to the farm branch and not to `farmAt`, and fields ring farms that aren't there. The neighbour can also be in the next highway cell, so ask for its own site.
 
-## 29. Known gaps (not bugs yet, but they will be)
+## 29. Fit before the contest
+
+When one chunk wins a hash contest among its neighbours, check the spot fits *before* it enters, not after. A winner that then fails (too steep, too near a road) leaves its whole neighbourhood empty: the first forts came out at 2 in a 28 km square. See [Forts and naval bases](Forts-And-Naval-Bases#fit-first-then-the-contest).
+
+## 30. Things above the ground need their own height
+
+`bakeVehicle` and `fx.addChunk` put vehicles and pickups at `world.height()`. On a carrier deck or a reclaimed platform that's the seabed. Give the record a `deck` (vehicle) or `y` (pickup).
+
+## 31. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 
