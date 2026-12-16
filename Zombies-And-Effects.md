@@ -65,6 +65,11 @@ for (const a of [g.attributes.position, g.attributes.color]) {
 
 Two savings. The draw range means stale vertices past `v` are never drawn, so they don't need clearing. The update range means only the used part of the buffer is sent to the GPU each frame, not all 400 zombies' worth.
 
+
+## Running away (the setting)
+
+Z, or ZOMBIES on the start screen: they hunt you (the default), or they run from you so you can explore in peace. A zombie that would chase you `flee`s instead, a little faster than it would chase, and nothing bites. See [Getting around](Getting-Around#the-zombie-setting).
+
 ## Spawning follows the world
 
 ```js
@@ -101,12 +106,14 @@ spawn(px, pz, viewDist) {
 
 When you're on foot, `update()` gets the player as a fifth argument, and zombies chase and bite you instead of the car, harder and closer. See [On foot](On-Foot).
 
-## The AI: two states
+## The AI: two states (three with the setting)
 
 ```js
-if (dist < sense) z.state = 'chase';
-else if (z.state === 'chase' && dist > sense * 1.5) z.state = 'wander';
+if (dist < sense) z.state = this.flee ? 'flee' : 'chase';
+else if ((z.state === 'chase' || z.state === 'flee') && dist > sense * 1.5) z.state = 'wander';
 ```
+
+With the zombie setting on "run away" (`this.flee`), the state that would have been `chase` is `flee`: they head straight away from you.
 
 `sense` is 70m, or 160m for four seconds after you fire. The 1.5× gap before giving up is hysteresis, so a zombie at the edge doesn't flicker between states. Chasing zombies head straight for you; wanderers drift in a random direction at a third of their speed, changing it every 2-6 seconds.
 

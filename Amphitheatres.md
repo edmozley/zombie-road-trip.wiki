@@ -48,6 +48,11 @@ if (site) { c._capital = { s: st, site, arena: this.govSite(st, c, { type: 'amph
 
 At home that's the Dunbridge Colosseum, just north-east of the centre beside the highway: you pass it driving in from the start. Every one of the 25 capitals round home has one, and the worst chunk build is 4.1 ms.
 
+
+## Watching
+
+**E at any arena or robot pit** (on foot, near it) takes a seat high in the stands looking down at the floor. A/D look round, E leaves. Or pick **Robots v zombies** on the start screen and start in your capital's arena. See [Getting around](Getting-Around#a-seat-at-the-robots).
+
 ## The crowd
 
 Every spectator is one short line in a bright colour, every 0.9 m along a tier, with a few empty seats. The national arena seats about 10,000 this way. It's static geometry, so the crowd costs nothing per frame:

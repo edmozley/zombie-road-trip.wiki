@@ -27,6 +27,7 @@
 - [Amphitheatres](Amphitheatres)
 - [Flights](Flights)
 - [Golf](Golf)
+- [Getting around](Getting-Around)
 - [Fast jets and the far view](Fast-Jets)
 - [Railways](Railways)
 - [On foot](On-Foot)
