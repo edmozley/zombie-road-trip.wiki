@@ -103,9 +103,23 @@ const T = {
   // something drawn by the chunk containing local point (u, v)
   at(u, v, draw, cols, extra = {}) { return T.add({ a: W(u, v), draw, cols, ...extra }); },
   col(u0, v0, u1, v1, top, bottom) { ... },
+  // a parked vehicle at (u, v), nose pointing along `dir` (+1 = +v)
+  vehicle(type, u, v, dir, col = null, military = false) { ... },
   pickup(u, v, type) { ... },
   ...
 };
+```
+
+`T.vehicle` places a real vehicle you can take (see [Vehicles and helicopters](Vehicles-And-Helicopters)). `buildSiteChunk` bakes it into the chunk that owns its anchor - unless it's been taken - and skips the ordinary draw-and-collider path for it, or a taken tank would leave an invisible wall behind:
+
+```js
+if (it.vehicle) {
+  // a real vehicle you can take: drawn (with its collider) until you do.
+  // TRAP: `continue` - the ordinary path below would push its collider
+  // too, and a taken tank would leave an invisible wall behind
+  if (ax >= x0 && ax < x1 && az >= z0 && az < z1 && !TAKEN.has(it.vehicle.id)) bakeVehicle(b, out, world, { ...it.vehicle });
+  continue;
+}
 ```
 
 | Helper | What it does |
@@ -158,9 +172,9 @@ The layout uses its own seeded PRNG, `mulberry32(hash32(s.i, s.j, world.seed * 1
 
 | Type | Layout, gate to back |
 |---|---|
-| Airport | Car park, glass terminal with canopy, jet bridges, apron with parked planes in different liveries, taxiway, runway. "Nothing taller than a windsock in the runway strip" |
+| Airport | Car park, glass terminal with canopy, jet bridges, apron with parked planes in different liveries, taxiway, runway. "Nothing taller than a windsock in the runway strip". Helicopters on the pads at the far end are real: take one and fly |
 | Spaceport | Assembly building and control centre at the front; a crawlerway to two launch pads at the back, well apart and far from everything else |
-| Military base | Concrete walls, a watchtower on every corner, a gate you drive under with a chicane behind it. Barracks by the gate, vehicle park in the middle, hangars and helipads, then radar and ammo bunkers at the back |
+| Military base | Concrete walls, a watchtower on every corner, a gate you drive under with a chicane behind it. Barracks by the gate, a vehicle park in the middle (a row of tanks, a row of lorries with an armoured car in every fourth bay - all real, fuelled and armed), hangars with army helicopters on the pads in front, then radar and ammo bunkers at the back |
 | Power station | Switchyard and transmission pylons at the front (power leaves by road), turbine hall and boiler house, red and white chimneys with warning lights; then coal stores and cooling towers by the river (thermal) or turbine sheds and tanks (gas) |
 | Solar farm | Rows run east-west and every panel tilts towards the equator. Rows are spaced so one never shades the next; inverter sheds at the row ends |
 | Wind farm | Turbines in staggered rows on open hills, at least 200m apart (over three rotor diameters), all facing the prevailing westerly wind. No fence, just a small fenced substation by the gate. It doesn't need flat ground, and skips turbines that would land in town |

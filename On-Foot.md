@@ -18,24 +18,29 @@ Press **E** with the car nearly stopped and you climb out with whatever weapons 
 ```js
 // E gets out (only when nearly stopped) on the driver's side - the right,
 // it's a UK car - or the other side, behind, or in front if that's blocked.
+// In a helicopter in the air, E is a parachute jump: you go, it falls.
+// On foot, E gets into whatever you're next to: your own vehicle, one you
+// left earlier, or any parked one (that's stealing it).
+...
 function toggleVehicle() {
   ...
   if (car.speed > 4) { hud.message('Slow down to get out', 1.2); return; }
-  const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-  const rx = -fz, rz = fx;                    // the car's right (driver's side)
-  const spots = [[rx * 2.4, rz * 2.4], [-rx * 2.4, -rz * 2.4], [-fx * 3.8, -fz * 3.8], [fx * 3.8, fz * 3.8]];
+  const side = s.radius + 0.5, end = Math.max(-s.size[1], s.size[3]) + 1.2;
+  const spots = [[rx * side, rz * side], [-rx * side, -rz * side], [-fx * end, -fz * end], [fx * end, fz * end]];
   for (const [dx, dz] of spots) {
     if (player.place(car.pos.x + dx, car.pos.z + dz, car.heading)) {
       onFoot = true;
       ...
 ```
 
+The exit spots scale with the vehicle (`radius` and the length from its `size`), so you climb out beside a lorry, not inside it. E on foot gets into whatever is nearest within reach - your own vehicle, one you left earlier, or any parked one - and the vehicle has to be at your level, so you can't climb into a helicopter flying overhead. The prompt says which: **E get in** or **E take the tank**. All of that, and the parachute jump, is on [Vehicles and helicopters](Vehicles-And-Helicopters).
+
 `player.place()` refuses a spot inside a collider or in the river, so you can get out next to a wall and still land somewhere sensible. While you're out:
 
 - the car keeps running its physics with the handbrake on (`parked` input), so it settles on slopes;
 - `car.engineOn = false`, so a parked car burns no petrol;
-- "Your car" is added to NEARBY and drawn on the minimap as an orange square. Its position is kept live in case it rolls;
-- the dashboard shows **HEALTH** (you), **CAR** (its armour, so you know whether it's worth walking back to) and the weapon in your hands with its ammo (**PISTOL 48**, **SHOTGUN 16**...). **CASH** shows all the time.
+- "Your car" (or "Your tank", "Your motorbike"...) is added to NEARBY and drawn on the minimap as an orange square. Its position is kept live in case it rolls;
+- the dashboard shows **HEALTH** (you), **VEHICLE** (its armour, so you know whether it's worth walking back to) and the weapon in your hands with its ammo (**PISTOL 48**, **SHOTGUN 16**...). **CASH** shows all the time.
 
 You can get out of a wreck, or a car that's out of petrol: the "WRECKED" and "OUT OF PETROL" messages now say "press R, or E to get out".
 
@@ -50,9 +55,10 @@ const WALK = 4.2, SPRINT = 7.6;      // m/s (a brisk walk, a flat-out run)
 ### Moving relative to the aim
 
 ```js
-const tx = (fx * mf + rx * mr) * top, tz = (fz * mf + rz * mr) * top;
+let tx = (fx * mf + rx * mr) * top, tz = (fz * mf + rz * mr) * top;
 // quick to start and stop, but not instant (a little weight to it)
-const k = 1 - Math.exp(-(this.onGround ? 12 : 1.5) * dt);
+let k = 1 - Math.exp(-(this.onGround ? 12 : 1.5) * dt);
+...
 this.vel.x += (tx - this.vel.x) * k;
 this.vel.z += (tz - this.vel.z) * k;
 ```
@@ -74,12 +80,21 @@ The car reflects 1.35× its speed into the wall (a bounce). A person just loses 
 
 ```js
 if (input.jump && this.onGround && !dead && !this.inWater) { this.vy = 6.5; this.onGround = false; }
-this.vy -= G * dt;
+// an open canopy takes your weight (gravity fades out as it opens)
+this.vy -= G * dt * (this.chuteState === 'open' ? 1 - this.chute : 1);
+...
 this.pos.y += this.vy * dt;
-if (this.pos.y <= ground) { this.pos.y = ground; this.vy = 0; this.onGround = true; }
+if (this.pos.y <= ground) {
+  const hit = -this.vy;
+  if (!this.onGround && hit > HARD_LANDING && !dead) this.health = Math.max(0, this.health - (hit - HARD_LANDING) * 9);
+  if (this.chuteState) this.chuteState = this.chute > 0 ? 'down' : null;
+  this.pos.y = ground; this.vy = 0; this.onGround = true;
+}
 else if (this.onGround && this.pos.y - ground < 0.6 && this.vy <= 0) { this.pos.y = ground; this.vy = 0; }
 else this.onGround = false;
 ```
+
+Landing faster than `HARD_LANDING` (12 m/s, a fall of about 3 m) hurts, so jumping off a bridge does too. The parachute parts are explained on [Vehicles and helicopters](Vehicles-And-Helicopters#the-parachute).
 
 The middle line is the important one. The car is *meant* to fly off crests. A person walking downhill would fly off every slope without it: when you're on the ground and the ground drops away by less than 0.6m, you're stuck to it. A 6.5m/s jump with gravity 22 peaks at about 1m, enough to clear a low wall (colliders are skipped once you're above their `top`).
 
@@ -115,11 +130,13 @@ and arms with elbows, from the shoulders to the gun. The gun tilts with the aim 
 
 ```js
 // shoulder offset: you stand left of the crosshair, so you never hide what you're aiming at
-_head.set(player.pos.x + rx * 1.05, player.pos.y + 2.05, player.pos.z + rz * 1.05);
-const back = dead ? 7 : 3.1;
+// under a parachute the camera hangs further back and higher, so you see the canopy
+const ch = player.chuteState === 'open' ? player.chute : 0;
+_head.set(player.pos.x + rx * 1.05, player.pos.y + 2.05 + ch * 2.5, player.pos.z + rz * 1.05);
+const back = dead ? 7 : 3.1 + ch * 6;
 ```
 
-The camera sits 1.05m to your right, a little above your head, 3.1m behind, and looks at a point 40m along the aim. The first version had the camera straight behind you, and your own back covered the crosshair.
+The camera sits 1.05m to your right, a little above your head, 3.1m behind (9.1m and higher under an open parachute), and looks at a point 40m along the aim. If it's more than 15m from where it should be - you just bailed out of a helicopter - it cuts there instead of swooping. The first version had the camera straight behind you, and your own back covered the crosshair.
 
 It's pulled in if a wall is in the way. Otherwise backing against a building puts the camera inside it, and the screen fills with black faces:
 

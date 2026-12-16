@@ -166,7 +166,7 @@ The car skips a collider when it is entirely above `top` (flew over it) or below
 ## Driving into the river
 
 ```js
-// Rivers: wading through water drags the car almost to a stop
+// Rivers: wading through water drags it almost to a stop
 const water = this.world.waterAt(this.pos.x, this.pos.z);
 this.inWater = water !== null && this.pos.y < water - 0.2;
 if (this.inWater) {

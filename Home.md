@@ -22,6 +22,7 @@ The game is simple: drive, shoot zombies, find petrol. The code that builds the 
 | [Buildings and facades](Buildings-And-Facades) | Height from density, six skyscraper styles, the window and door rules, snapping fronts to the road |
 | [Industrial sites](Industrial-Sites) | Where sites go, the local `(u, v)` frame, the layout toolkit, each site type |
 | [Car, cameras and HUD](Car-And-Cameras) | Arcade physics, collision response, jumping off crests, the five cameras, auto-aim |
+| [Vehicles and helicopters](Vehicles-And-Helicopters) | One vehicle re-dressed per spec, parked vehicles baked into chunks, where they're left, flying, the parachute, tank shells and armour |
 | [On foot](On-Foot) | Getting out (E), walking, the pistol, the shoulder camera, the three aim settings, game over and resurrection |
 | [Weapons and gun shops](Weapons-And-Gun-Shops) | Cash from kills, five weapons and their models, grenades, where gun shops go, the glossy shop page and its turntable |
 | [Zombies and effects](Zombies-And-Effects) | Spawning by density, the AI, and drawing hundreds of zombies into one buffer |

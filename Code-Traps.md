@@ -67,7 +67,23 @@ A wall's `along` direction (from `boxFaces`) runs to the **left** of someone sta
 
 Wiping the save and reloading the page fires `pagehide`, and the page-hide handler saves. Without the `wiping` flag, Forget and Restart would save your kit straight back the instant they deleted it.
 
-## 15. Known gaps (not bugs yet, but they will be)
+## 15. "Close enough" to the ground while falling fast
+
+`onGround` is also set when a vehicle is within 5 cm of the ground. A helicopter falling at 40 m/s once stopped 4 cm short in one frame, was counted as landed, and the crash was never felt. In `fly()` "within 5 cm" only counts when it isn't falling fast (`this.vy > -1`). Any new vertical motion should do the same.
+
+## 16. Drawing from the block's rng adds randomness everywhere after it
+
+`buildBlock` makes one sequential `rng` per block. Anything new that calls `rng()` shifts every number drawn after it, so the buildings, trees and pickups later in that block all change. That's why the car park bays and petrol pumps use `rand2(...)` on their own position instead: adding cars didn't move a single building. Keep new placement rules on their own hash.
+
+## 17. A vehicle item in a site must skip the ordinary path
+
+`buildSiteChunk` draws an item and pushes its colliders for every chunk it overlaps. Vehicle items `continue` before that, because their collider comes from `bakeVehicle` and must disappear when the vehicle is taken. Let one fall through and a stolen tank leaves an invisible wall behind.
+
+## 18. The camera can be a long way behind
+
+The cameras glide towards where they should be. That's fine frame to frame, but after a jump in position (bailing out 60 m up, taking a vehicle across the airfield) a glide is a long swoop through the scenery. Both cameras cut instead when they're far behind (15 m on foot, 60 m in a vehicle). In headless tests it's worse: with 3 frames the camera never arrives, so use `zrt.settle()`.
+
+## 19. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 
@@ -76,3 +92,4 @@ From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/do
 - **Street lamps have no colliders**, so you drive through them.
 - **Town streets dead-end at rivers**: only highways get bridges, by design for now.
 - **In the cockpit view**, the dashboard HUD covers the bottom of the steering wheel.
+- **Parked vehicle colliders are world-axis boxes**, so a vehicle parked at an angle is a little bigger to bump into than it looks.

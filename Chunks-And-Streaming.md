@@ -56,7 +56,7 @@ Each triangle vertex carries four surface weights (`surf`) and a concrete weight
 export function buildChunk(world, cx, cz) {
   const x0 = cx * CHUNK, z0 = cz * CHUNK;
   const b = new GeoBuilder(x0, 0, z0);
-  const out = { colliders: [], stations: [], pickups: [], water: [], spinners: [], shops: [] };
+  const out = { colliders: [], stations: [], pickups: [], water: [], spinners: [], shops: [], vehicles: [] };
   // a chunk always lies inside one 800m highway cell, so it has at most one site
   const site = world.siteForCell(Math.floor(x0 / HIGHWAY), Math.floor(z0 / HIGHWAY));
 
@@ -172,9 +172,26 @@ load(cx, cz) {
 
 All chunks share **three materials** (`faceMat`, `decalMat`, `lineMat`), made once in the constructor. Unloading disposes the geometry but never the materials. `onLoad` and `onUnload` callbacks let `fx.js` pick up the chunk's pickups and spinners.
 
+### Rebuilding one chunk
+
+Parked vehicles are baked into the chunk's geometry. When you take one, its id goes into `TAKEN` and the chunk is simply built again: the placement rules skip taken ids, so the new build doesn't have it.
+
+```js
+// Build one chunk again (after a parked vehicle was taken from it)
+rebuildAt(x, z) {
+  const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK), k = this.key(cx, cz);
+  const ch = this.chunks.get(k);
+  if (!ch) return;
+  this.unload(k, ch);
+  this.load(cx, cz);
+}
+```
+
+It goes through the normal `unload`/`load`, so the callbacks run and pickups come back as they were (collected ones stay collected). About 2 ms, once, when you press E. See [Vehicles and helicopters](Vehicles-And-Helicopters#parked-vehicles-cost-nothing).
+
 ## Colliders
 
-Colliders are axis-aligned boxes: `{x0, z0, x1, z1, top, bottom?}`. Buildings, trees, wrecks, petrol station kiosks, bridge railings and site structures all register one.
+Colliders are axis-aligned boxes: `{x0, z0, x1, z1, top, bottom?}`. Buildings, trees, wrecks, petrol station kiosks, bridge railings, site structures and parked vehicles (tagged `vehicle: id`) all register one.
 
 ```js
 // Colliders overlapping a circle
@@ -196,6 +213,15 @@ collidersNear(x, z, r, out = []) {
 - **The stamp.** A 400m airport terminal's collider is copied into every chunk it overlaps (see [Industrial sites](Industrial-Sites)). Without dedupe, the car would be pushed out of the same wall several times in one frame. Each query gets a new stamp number and marks each collider it returns, which is cheaper than building a `Set` every frame.
 - **The 8m margin.** Abandoned cars on the road can poke over the edge of the chunk that owns them, so the query also looks into neighbouring chunks.
 - **The reused `out` array.** The car passes in the same array every frame, so there's no garbage for the collector.
+
+ Colliders that belong to no chunk - the vehicles you've left behind, kept by the `Fleet` - live in `chunks.extra`, and `collidersNear`, `rayBlock` and `blocked` check that list as well as the chunks':
+
+```js
+for (const c of this.extra) {
+  if (c.x1 < x - r || c.x0 > x + r || c.z1 < z - r || c.z0 > z + r) continue;
+  out.push(c);
+}
+```
 
 `rayBlock(o, d, range)` answers "how far does this shot get before a wall?" using the same colliders; see [Weapons and gun shops](Weapons-And-Gun-Shops#shots-stop-at-buildings).
 

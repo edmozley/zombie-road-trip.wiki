@@ -121,18 +121,19 @@ throw(from, dir, speed = 17) {
 }
 ```
 
-Each frame a grenade falls under gravity, bounces off the ground keeping 35% of its upward speed and 60% of its forward speed, and is stopped by walls. When the fuse runs out, `main.js` handles the blast:
+Each frame a grenade falls under gravity, bounces off the ground keeping 35% of its upward speed and 60% of its forward speed, and is stopped by walls. When the fuse runs out, `main.js` handles the blast. The same loop handles the tank's shells and crashing helicopters ([Vehicles and helicopters](Vehicles-And-Helicopters#guns-and-armour)): every blast carries its own radius `r`.
 
 ```js
-for (const b of grenades.update(dt)) {
-  zombies.blast(b.x, b.y, b.z, WEAPONS.grenade.radius);
+for (const b of grenades.update(dt, shellNear)) {
+  const R = b.r;
+  zombies.blast(b.x, b.y, b.z, R);
   ...
   if (onFoot && dp < R) player.health = Math.max(0, player.health - 120 * (1 - dp / R));
   ...
-  if (dc < R) car.health = Math.max(0, car.health - 45 * (1 - dc / R));
+  if (dc < R) car.damage(45 * (1 - dc / R));
 ```
 
-`zombies.blast()` kills every zombie in the radius and throws it outwards and upwards, harder the closer it was. The blast hurts you too: 120 × (1 - distance / 7.5), so it kills you within about 1.2 m and takes a third of your health at 5 m. It also damages the car. The fireball is five rings of lines and ten spikes, orange fading to red over 0.6 s, drawn into the FX buffer.
+`zombies.blast()` kills every zombie in the radius and throws it outwards and upwards, harder the closer it was. The blast hurts you too: 120 × (1 - distance / 7.5), so it kills you within about 1.2 m and takes a third of your health at 5 m. It also damages the vehicle, through its armour. The fireball is five rings of lines and ten spikes, orange fading to red over 0.6 s, drawn into the FX buffer.
 
 ## Cash
 

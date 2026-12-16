@@ -46,6 +46,18 @@ f.src = '../index.html' + location.search;
 </script></body></html>
 ```
 
+### Setting up a scene: `tools/run.html`
+
+Headless Chrome under SwiftShader manages **two or three frames** of the full game before the screenshot - however long the virtual time budget. So anything that needs the game to run for a while (the camera catching up after a teleport, a shell flying to its target) won't happen on its own. The answer is a stage page that loads the game in a same-origin iframe, then calls into `window.zrt` to put things exactly where they need to be:
+
+- `zrt.settle()` runs the camera update with a huge time step, so it lands where it's going at once;
+- `zrt.vehicleFire()` fires the vehicle's gun once, now;
+- `zrt.toggleVehicle()`, `zrt.vehicleNearby()`, `zrt.fleet`, `zrt.TAKEN` drive and inspect getting in and out;
+- pausing (a `KeyP` keydown on the iframe's window) stops the game moving the camera, for still shots you aim yourself;
+- shells and grenades can be stepped by calling `zrt.grenades.update(1/60, ...)` in a loop.
+
+The vehicle pictures in this wiki came from scenes like that: a line-up of every vehicle added to `zrt.fleet`, a helicopter raised 40 m with its rotor set spinning, a parachute jump with the canopy forced open. A small `<pre>` overlay printing positions each frame is worth having: it's how the "parachute is off the top of the screen" shot turned out to be "the camera is still 14 m below the player after 3 frames".
+
 ### What headless can and can't tell you
 
 | Good for | Not good for |

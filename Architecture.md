@@ -12,20 +12,21 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 
 | File | Lines | What it does |
 |---|---|---|
-| `main.js` | ~740 | Game loop, input, quality presets, the cameras (five in the car, the shoulder camera on foot), the turret and the weapons on foot with the three aim settings, getting in and out, gun shop doors, cash, saving your kit, game over, refuelling, URL test options |
+| `main.js` | ~850 | Game loop, input, quality presets, the cameras (five in a vehicle, the shoulder camera on foot), vehicle guns and the weapons on foot with the three aim settings, getting in and out and taking vehicles, parachute jumps, gun shop doors, cash, saving your kit and vehicle, game over, refuelling, URL test options |
 | `world.js` | ~450 | **World rules, pure maths, no rendering.** Noise terrain, biomes, settlements and urban density, rivers, industrial site planning, and the height layers |
-| `chunks.js` | ~900 | Builds one 100m chunk: terrain mesh and grid, water, roads, junctions, bridges, blocks and lots (including which block gets a gun shop), countryside props. Also `ChunkManager` (streaming, colliders, and `rayBlock` for shots) |
+| `chunks.js` | ~970 | Builds one 100m chunk: terrain mesh and grid, water, roads, junctions, bridges, blocks and lots (including which block gets a gun shop), car parks and the vehicles in them, countryside props. Also `ChunkManager` (streaming, `rebuildAt`, colliders including `extra`, and `rayBlock` for shots) |
 | `buildings.js` | ~600 | Town architecture: six skyscraper styles, offices and flats, shops and gun shops (neon signs), houses, facades, rooftops, street furniture |
-| `sites.js` | ~990 | Industrial site layouts: airport, spaceport, military, power, solar, wind |
+| `sites.js` | ~940 | Industrial site layouts: airport, spaceport, military, power, solar, wind (their helicopters, tanks and lorries are real vehicles: `T.vehicle`) |
 | `geo.js` | ~200 | `GeoBuilder` (faces, decals, lines, surface weights) and 2D footprint helpers |
 | `ground.js` | ~210 | One `ShaderMaterial` for every face in the world |
-| `car.js` | ~360 | Arcade physics, collisions, the car model, the cockpit interior |
-| `player.js` | ~210 | On foot: walking, jumping, collisions, the inventory and the figure. See [On foot](On-Foot) |
-| `weapons.js` | ~280 | The five weapons, their models, prices and ammo; thrown grenades. See [Weapons and gun shops](Weapons-And-Gun-Shops) |
+| `car.js` | ~490 | The vehicle you're in: `setSpec`, arcade driving per vehicle, tracks, helicopter flight, collisions, armour, the car's cockpit interior. See [Car, cameras and HUD](Car-And-Cameras) |
+| `vehicles.js` | ~455 | Every vehicle: handling (`SPECS`), `GUNS`, wireframe models, parking them in chunks (`bakeVehicle`, `TAKEN`), the `Fleet` you left behind. See [Vehicles and helicopters](Vehicles-And-Helicopters) |
+| `player.js` | ~290 | On foot: walking, jumping, falls, the parachute, collisions, the inventory and the figure. See [On foot](On-Foot) |
+| `weapons.js` | ~310 | The five weapons, their models, prices and ammo; thrown grenades, tank shells and explosions. See [Weapons and gun shops](Weapons-And-Gun-Shops) |
 | `shop.js` | ~270 | The gun shop page and its own turntable renderer |
 | `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
 | `fx.js` | ~240 | Pickups, tracers and laser beams, target marker, spinners, the navigation beacon |
-| `hud.js` | ~350 | DOM HUD (including cash and the weapon in your hands), minimap and the NEARBY panel (gun shops, your parked car) |
+| `hud.js` | ~360 | DOM HUD (including cash, the weapon in your hands, altitude when flying), minimap (with parked vehicles) and the NEARBY panel (gun shops, your parked vehicle) |
 | `sky.js` | ~150 | Sky dome and wrapping clouds |
 | `noise.js` | ~80 | Seeded hash, PRNG and simplex noise |
 
@@ -55,7 +56,7 @@ From `frame()` in `main.js`, in order:
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!paused) {
+  if (!paused && !gameOver && !shop.open) {
     time += dt;
     readInput();
     car.update(dt, onFoot ? parked : input);
@@ -101,10 +102,15 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { ... } };
+window.zrt = { saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { ... },
+  fleet, toggleVehicle, vehicleNearby, input, grenades, TAKEN, setFoot: (v) => { ... },
+  ...
+  settle: () => { ... },
+  ...
+  vehicleFire: () => { ... } };
 ```
 
-So in the browser console you can ask the world anything, for example `zrt.world.describe(zrt.car.pos.x, zrt.car.pos.z)` or `zrt.world.siteAt(1200, -200)`, or check `zrt.renderer.info.render.calls` for the draw-call count.
+`settle()` and `vehicleFire()` exist for tests (see [Testing](Testing)). So in the browser console you can ask the world anything, for example `zrt.world.describe(zrt.car.pos.x, zrt.car.pos.z)` or `zrt.world.siteAt(1200, -200)`, or check `zrt.renderer.info.render.calls` for the draw-call count.
 
 ## Related
 
