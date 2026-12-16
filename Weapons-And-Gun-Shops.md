@@ -69,19 +69,21 @@ The models are real size. Two places use them:
 Every shot starts from the camera through the centre of the screen, where the crosshair is. The aim setting decides what happens when that ray misses. The weapon's `kind` decides what the shot does:
 
 ```js
-const exact = aimMode === 'auto' ? null : zombies.rayHit(_o, _d, w.range);
+const exact = aimMode === 'auto' ? null : zombies.rayHit(_o, _d, chunks.rayBlock(_o, _d, w.range));
 _c.copy(_d);
 if (!exact && target) _c.set(target.x - _o.x, target.y + 1.2 - _o.y, target.z - _o.z).normalize();
 
 if (w.kind === 'beam') {
-  // the laser burns through everything in line
-  for (const h of zombies.rayHitAll(_o, _c, w.range)) zombies.hit(h.z, w.damage, _c.x * 4, 3, _c.z * 4);
+  // the laser burns through everything in line - up to the first wall
+  const reach = chunks.rayBlock(_o, _c, w.range);
+  for (const h of zombies.rayHitAll(_o, _c, reach)) zombies.hit(h.z, w.damage, _c.x * 4, 3, _c.z * 4);
   ...
 }
 const n = w.kind === 'spread' ? w.pellets : 1;
 for (let i = 0; i < n; i++) {
   jitter(_c, w.spread, _p);
-  const hit = zombies.rayHit(_o, _p, w.range);
+  const reach = chunks.rayBlock(_o, _p, w.range);       // shots stop at buildings
+  const hit = zombies.rayHit(_o, _p, reach);
   ...
 ```
 

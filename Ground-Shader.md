@@ -53,7 +53,7 @@ void main() {
   } else if (paved > 0.001 && texOn > 0.5) {
     col = pavement(w, length(vWorld - cameraPosition), aa) * paved;
   } else if (natural > 0.001 && texOn > 0.5) {
-    // grass / sand / rock / snow
+    // ... grass / sand / rock / snow
   }
   // industrial concrete (site aprons, launch pads) blended on top
   ...

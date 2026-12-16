@@ -144,7 +144,7 @@ findTarget(car, range = 110, cone = 0.6) {
     const score = d * (2 - cos);
 ```
 
-Zombies within 110m and a 0.6 radian cone ahead are candidates. The score prefers close *and* straight ahead. The turret swings towards the target, and each shot (every 0.1s) sets `zombies.noise`, which makes zombies sense you from further away for a few seconds.
+Zombies within 110m and a 0.6 radian cone ahead are candidates. The score prefers close *and* straight ahead. The turret then checks it has a clear line from 1.9m up to the target's chest (`canSee`, using `chunks.rayBlock`), so it never locks on to a zombie behind a building; with no target, the burst stops at the first wall (see [Weapons and gun shops](Weapons-And-Gun-Shops#shots-stop-at-buildings)). The turret swings towards the target, and each shot (every 0.1s) sets `zombies.noise`, which makes zombies sense you from further away for a few seconds.
 
 ## HUD
 

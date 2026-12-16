@@ -12,20 +12,20 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 
 | File | Lines | What it does |
 |---|---|---|
-| `main.js` | ~600 | Game loop, input, quality presets, the cameras (five in the car, the shoulder camera on foot), shooting with the three aim settings, getting in and out, game over, refuelling, URL test options |
+| `main.js` | ~740 | Game loop, input, quality presets, the cameras (five in the car, the shoulder camera on foot), the turret and the weapons on foot with the three aim settings, getting in and out, gun shop doors, cash, saving your kit, game over, refuelling, URL test options |
 | `world.js` | ~450 | **World rules, pure maths, no rendering.** Noise terrain, biomes, settlements and urban density, rivers, industrial site planning, and the height layers |
-| `chunks.js` | ~860 | Builds one 100m chunk: terrain mesh and grid, water, roads, junctions, bridges, blocks and lots, countryside props. Also `ChunkManager` (streaming and colliders) |
-| `buildings.js` | ~560 | Town architecture: six skyscraper styles, offices and flats, shops, houses, facades, rooftops, street furniture |
+| `chunks.js` | ~900 | Builds one 100m chunk: terrain mesh and grid, water, roads, junctions, bridges, blocks and lots (including which block gets a gun shop), countryside props. Also `ChunkManager` (streaming, colliders, and `rayBlock` for shots) |
+| `buildings.js` | ~600 | Town architecture: six skyscraper styles, offices and flats, shops and gun shops (neon signs), houses, facades, rooftops, street furniture |
 | `sites.js` | ~990 | Industrial site layouts: airport, spaceport, military, power, solar, wind |
 | `geo.js` | ~200 | `GeoBuilder` (faces, decals, lines, surface weights) and 2D footprint helpers |
 | `ground.js` | ~210 | One `ShaderMaterial` for every face in the world |
 | `car.js` | ~360 | Arcade physics, collisions, the car model, the cockpit interior |
 | `player.js` | ~210 | On foot: walking, jumping, collisions, the inventory and the figure. See [On foot](On-Foot) |
-| `weapons.js` | ~260 | The five weapons, their models, prices and ammo; thrown grenades. See [Weapons and gun shops](Weapons-And-Gun-Shops) |
+| `weapons.js` | ~280 | The five weapons, their models, prices and ammo; thrown grenades. See [Weapons and gun shops](Weapons-And-Gun-Shops) |
 | `shop.js` | ~270 | The gun shop page and its own turntable renderer |
-| `zombies.js` | ~230 | Spawning, AI and batched rendering |
-| `fx.js` | ~230 | Pickups, tracers, target marker, spinners, the navigation beacon |
-| `hud.js` | ~300 | DOM HUD, minimap and the NEARBY points-of-interest panel |
+| `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
+| `fx.js` | ~240 | Pickups, tracers and laser beams, target marker, spinners, the navigation beacon |
+| `hud.js` | ~350 | DOM HUD (including cash and the weapon in your hands), minimap and the NEARBY panel (gun shops, your parked car) |
 | `sky.js` | ~150 | Sky dome and wrapping clouds |
 | `noise.js` | ~80 | Seeded hash, PRNG and simplex noise |
 

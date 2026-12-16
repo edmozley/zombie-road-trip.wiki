@@ -129,7 +129,7 @@ if (kind === 'hw') {
 ### Three types, chosen by the river's width
 
 ```js
-// The river's width picks the engineering:
+// terrain below ga/gb. The river's width picks the engineering:
 //   narrow (half < 8.5m)  -> concrete beam bridge on pillars
 //   medium (half < 11m)   -> stone arch with solid spandrel walls
 //   wide                  -> red steel through-truss you drive inside

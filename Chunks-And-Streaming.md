@@ -56,7 +56,7 @@ Each triangle vertex carries four surface weights (`surf`) and a concrete weight
 export function buildChunk(world, cx, cz) {
   const x0 = cx * CHUNK, z0 = cz * CHUNK;
   const b = new GeoBuilder(x0, 0, z0);
-  const out = { colliders: [], stations: [], pickups: [], water: [], spinners: [] };
+  const out = { colliders: [], stations: [], pickups: [], water: [], spinners: [], shops: [] };
   // a chunk always lies inside one 800m highway cell, so it has at most one site
   const site = world.siteForCell(Math.floor(x0 / HIGHWAY), Math.floor(z0 / HIGHWAY));
 
@@ -73,7 +73,7 @@ export function buildChunk(world, cx, cz) {
 }
 ```
 
-Besides geometry, a chunk returns gameplay data: `colliders` (for the car and zombies), `stations` (petrol stations), `pickups`, `water` points for the minimap, and `spinners` (moving machinery such as wind turbine rotors, drawn by `fx.js`).
+Besides geometry, a chunk returns gameplay data: `colliders` (for the car and zombies), `stations` (petrol stations), `pickups`, `water` points for the minimap, and `spinners` (moving machinery such as wind turbine rotors, drawn by `fx.js`) and `shops` (gun shop doors, see [Weapons and gun shops](Weapons-And-Gun-Shops)).
 
 ### Terrain: sample once, use many times
 

@@ -152,10 +152,11 @@ if (w.kind === 'throw') target = null;
 else if (aimMode === 'auto') target = zombies.findTarget(player, Math.min(w.range, 70), 0.7);
 else if (aimMode === 'assist') target = zombies.nearestToRay(_o, _d, w.range);
 else target = null;
+if (target && !canSee(_o, target)) target = null;     // no locking on through walls
 ...
 // which way the shot goes: the crosshair, unless the aim setting steers it
 // to a target (auto always; assisted only if the exact ray misses)
-const exact = aimMode === 'auto' ? null : zombies.rayHit(_o, _d, w.range);
+const exact = aimMode === 'auto' ? null : zombies.rayHit(_o, _d, chunks.rayBlock(_o, _d, w.range));
 _c.copy(_d);
 if (!exact && target) _c.set(target.x - _o.x, target.y + 1.2 - _o.y, target.z - _o.z).normalize();
 ```
