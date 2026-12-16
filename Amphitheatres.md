@@ -28,7 +28,13 @@ Crowds pack amphitheatres to watch robots fight zombies:
 //    (art deco), raking concrete buttresses (brutalist), white ribs under a
 //    floating roof ring (modernist)
 //  - you can walk or drive in through the four entrance tunnels at the ends
-//    of the axes, onto the floor (the show doesn't mind you)
+//    of the axes, onto the floor (the show doesn't mind you). Each is a short
+//    vaulted tunnel standing out from the wall (TUNNEL), lit inside, open at
+//    both ends, and the wall is cut away behind it to the vault's shape: from
+//    outside you see through to the floor and the crowd beyond
+//    TRAP: the wall faces over a gate are drawn in slices with the vault
+//    cut out (cutFace). Draw them whole again and the tunnel is a black wall
+//    you can drive through
 //  - each records where its floor is (out.shows) for shows.js
 ```
 
@@ -73,7 +79,37 @@ function crowd(b, pts, y, rnd, gap = 0.9) {
 
 ## The outer wall, by style
 
-The arena is 64 bays round an ellipse, four storeys high. Each style dresses a bay's storeys differently: an arch between half columns (round for Neoclassical and Beaux-Arts, pointed for Gothic), slim piers with a gold band, a raking concrete buttress, or white ribs. The four bays at the ends of the axes are entrance tunnels: open, with no collider, and no seating over them, so you can walk or drive onto the floor.
+The arena is 64 bays round an ellipse, four storeys high. Each style dresses a bay's storeys differently: an arch between half columns (round for Neoclassical and Beaux-Arts, pointed for Gothic), slim piers with a gold band, a raking concrete buttress, or white ribs. The two bays at each end of the axes are the way in: no collider and no seating over them, so you can walk or drive onto the floor.
+
+### The entrance tunnels (16 Dec)
+
+Ed: "how am I meant to get into the big amphitheatre", then "can you make them more like short tunnels coming out of the side and also make it so you can see inside". The gates were open, but the wall's black face was still drawn over them, so each looked like more wall with a gold outline. Now each is a short vault standing 12 m out from the wall, and the wall behind it is cut to the vault's shape:
+
+| | |
+| --- | --- |
+| ![Through the tunnel](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/arena-tunnel.png) | ![From the side](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/arena-tunnel-side.png) |
+| Straight through to the floor, the zombies and the far stands | Standing out from the wall: ribs, a lit crown |
+
+```js
+export const TUNNEL = { half: 6, wall: 7, rise: 3.5, out: 12, thick: 0.8 };
+// how high the vault's opening is at `l` metres from the tunnel's middle (0: outside it)
+const vaultH = (l) => Math.abs(l) >= TUNNEL.half ? 0 : TUNNEL.wall + TUNNEL.rise * Math.sqrt(1 - (l / TUNNEL.half) ** 2);
+```
+
+The wall faces over a gate are drawn in twelve slices, each starting at the vault's height there instead of the ground:
+
+```js
+  // a wall face from (ua, va) to (ub, vb), full height, with the vault cut out of its foot
+  const cutFace = (b, ua, va, ub, vb) => {
+    for (let i = 0; i < 12; i++) {
+      const u0 = lerp(ua, ub, i / 12), v0 = lerp(va, vb, i / 12), u1 = lerp(ua, ub, (i + 1) / 12), v1 = lerp(va, vb, (i + 1) / 12);
+      const h0 = vaultH(lateral(u0, v0)) || -0.5, h1 = vaultH(lateral(u1, v1)) || -0.5;
+      b.quad(P(u0, h0, v0), P(u1, h1, v1), P(u1, H, v1), P(u0, H, v0));
+    }
+  };
+```
+
+The gates sit exactly on the ellipse's axes, so every tunnel runs along u or v and its side walls are plain boxes, with a collider each (`T.col`). The vault itself has no collider: nothing can reach its roof but a helicopter.
 
 ```js
 if (style === 'neoclassical' || style === 'beaux' || style === 'gothic') {

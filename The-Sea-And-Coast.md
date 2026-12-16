@@ -113,7 +113,10 @@ shore(x, z, c, land) {
   const top = Math.max(land, 20 + 10 * (this.nCliff(x / 900, z / 900) * 0.5 + 0.5));
   const cliff = c < 0 ? Math.min(-4, floor) : lerp(-4, top, smoothstep(0, 12, c));
   const sh = lerp(beach, cliff, k);
-  return c < 0 ? sh : lerp(sh, land, smoothstep(k > 0.5 ? 12 : 100, 700, c));
+  // TRAP: where the land takes over (12 m in on a cliff coast, 100 m on a
+  // beach) must change smoothly with k - a hard k > 0.5 switch put a 2-4 m
+  // step along the 0.5 contour, up to 700 m inland, across town streets
+  return c < 0 ? sh : lerp(sh, land, smoothstep(lerp(100, 12, smoothstep(0.4, 0.6, k)), 700, c));
 }
 ```
 

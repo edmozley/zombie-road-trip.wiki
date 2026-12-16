@@ -170,6 +170,11 @@ A visit starts on the highway in the vehicle you were last in. A boat, a fighter
 - **The far view draws only what's there** (16 Dec): no lattice of plain grid lines - from an airliner that was all you saw between towns and across the sea. Its slots are sized from measured use (bigger ones crashed a GPU process), its colours are four bytes (never three: Windows' GPUs convert those), and what stands up has its own, bigger hole so it can't poke up beside the real buildings.
 - **A local `far` shadowed the far view in `applyQuality`** (it was the fog distance): it's `fogFar` now. Name locals so they can't hide a module-level object.
 - See [Flights](Flights) and [Fast jets](Fast-Jets).
+- **Hidden steps tip cars over** (16 Dec, Ed: "looks flat but seems to tip up my vehicle"): the car's tilt is `world.height` 1 m either side, so any jump in the ground shows as a car on its side, even where the road is drawn flat. Three were found by scanning a capital's streets for >0.5 m jumps over 2 m:
+  - a flat site's platform eases out over 45 m, but `siteAt` only finds the site of the point's own 800 m cell: an arena or government district on a cell line ended in a 2-3 m step. `graded()` now looks in the neighbouring cells near an edge (safe: site planning only reads `baseHeight`).
+  - a river dwindling into a town centre stopped dead (null) while its channel was still 3-4 m deep: `ground()` fades the channel out before `RIVER_MIN`.
+  - `shore()` switched where the land takes over on `k > 0.5`: now a smooth blend.
+- **An arena gate's wall face is cut to the vault** (`cutFace`): draw it whole again and the tunnel is a black wall you can drive through. See [Amphitheatres](Amphitheatres).
 - **Traffic gives way to whoever is nearest the middle of the junction** (16 Dec), never "to the right": four cars at a crossroads would each wait for the next forever. Any fixed tie-break order will do.
 - **Overhead airliners are drawn nearer than they are,** scaled down to match, in their own buffers with fog off: at street level the fog and the camera's far plane are both under 1 km and would hide them.
 - **Driveway cars use their own hash** (`rand2(..., 63/64)`), never the block's rng: drawing from it would move every later house. See [Traffic and the sky](Traffic-And-The-Sky).

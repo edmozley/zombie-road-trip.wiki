@@ -38,7 +38,7 @@ river(x, z) {
   const d = this.density(x, z);
   const town = 1 - smoothstep(0.15, 0.3, d);
   const half = (6 + 7 * (this.nRiverWidth(x * 0.002, z * 0.002) * 0.5 + 0.5)) * raw.mask * town;
-  if (half < 2 || raw.dist > half + RIVER_BANK + 25) return null;
+  if (half < RIVER_MIN || raw.dist > half + RIVER_BANK + 25) return null;
   // Water level follows a smoothed version of the land, 3m below it
   ...
   // rivers run down to meet the sea: their water level falls to just
@@ -60,18 +60,22 @@ ground(x, z) {
   let h = this.graded(x, z);
   const r = this.river(x, z);
   if (!r) return h;
-  const outer = r.half + RIVER_BANK;
+  const land = h, outer = r.half + RIVER_BANK;
   h += Math.max(0, r.W + 1 - h) * (1 - smoothstep(outer, outer + 25, r.dist));
   if (r.dist < outer) {
     const bed = r.W - 0.6 - 0.8 * Math.max(0, 1 - r.dist / r.half);
     h = lerp(bed, h, smoothstep(r.half * 0.6, outer, r.dist));
   }
-  return h;
+  // TRAP: a river dwindling into a town centre stops dead once it's under
+  // 2 m wide (river() gives null) - so its channel must fade out to the
+  // land before that, or it ends in a sheer 3-4 m wall across the streets
+  return lerp(land, h, smoothstep(RIVER_MIN, RIVER_MIN + 2, r.half));
 }
 ```
 
 1. **Levees.** Near the river, land is raised to at least 1m above the water, fading back to normal over 25m. Without this, wherever the smoothed water level sits above the real land, water would "spill" across the countryside.
 2. **The bed.** Inside the channel the ground dips to 0.6m below the water at the bank and 1.4m in the middle, blending up the 10m bank slope (`RIVER_BANK`).
+3. **Fading out (16 Dec).** A river dwindles as it enters a town centre and is gone once it's under `RIVER_MIN` (2 m) half-width. Its channel used to stay 3-4 m deep right up to that point, so it ended in a sheer wall - across the streets of Dunbridge's town centre, where a car tipped over on what looked like flat road. Now the whole river effect fades to the plain land as the half-width goes from 4 m down to 2 m.
 
 ## Drawing the water
 
