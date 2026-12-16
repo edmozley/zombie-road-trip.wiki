@@ -150,3 +150,14 @@ From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/do
 - **In the cockpit view**, the dashboard HUD covers the bottom of the steering wheel.
 - **Parked vehicle colliders are world-axis boxes**, so a vehicle parked at an angle is a little bigger to bump into than it looks.
 - **Farm animals have no colliders** and can't be hurt; the estate pool is only a decal.
+
+## Flights and fast jets (16 Dec)
+
+- **A reversing sample takes its heading from the way it came** (`measure()` in `flights.js`), or the pushback's cusp spins the plane round for a frame. See [Flights](Flights).
+- **The airport's free middle stand still makes its two `rnd()` calls**, or every helicopter after it changes.
+- **Smoothing counts samples, not metres:** keep a path's samples evenly spaced (autoland's curve and final are one resampled line), and let the ground-clearance height win after smoothing, or it dips into hilltops.
+- **The jet's chase camera smooths its offset, not its position:** at 400 m/s a lagging camera falls hundreds of metres behind.
+- **The far view's hole follows the streaming centre, not the camera:** on an airliner at cruise nothing streams, and a camera-centred hole would open onto nothing.
+- **The far view's fog stops short of its tiles** (`FAR.fog` 14 km, tiles 16 km), or their edge shows against the sky.
+- See [Flights](Flights) and [Fast jets](Fast-Jets).
+

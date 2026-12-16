@@ -26,6 +26,8 @@ This page is about how that's built: one vehicle object re-dressed per vehicle, 
 | `src/boatyards.js` | Where speedboats are moored - see [Rivers and bridges](Rivers-And-Bridges#boatyards-and-speedboats) |
 | `src/main.js` | Taking vehicles (`vehicleNearby`, `takeVehicle`, `toggleVehicle`), vehicle guns (`shoot`), crash explosions, saving the vehicle you're in |
 
+**Fast jets** fly by different rules (throttle, roll, stall, autoland) and have their own page: [Fast jets and the far view](Fast-Jets).
+
 ## One vehicle, re-dressed
 
 There is still exactly one `Car` object. Everything in the game already followed "the car" - the chase camera, the HUD, refuelling, zombies clawing at it, pickups - so instead of a new class per vehicle, `setSpec()` swaps what the car *is*:
@@ -257,13 +259,15 @@ E in a helicopter more than 0.6 m off the ground is a jump: you leave by the doo
 if (s.fly && car.altitude > 0.6) {
   // out of the door in mid-air: the parachute does the rest. The helicopter
   // has nobody flying it, so it comes down (main loop: car.crashed)
-  player.drop(car.pos.x + rx * 1.8, car.pos.y + 0.6, car.pos.z + rz * 1.8, car.heading, car.vel.x, car.vel.z);
+  // ... (a jet's ejection seat: see Fast jets)
+  if (s.jet) player.drop(car.pos.x, car.pos.y + 4, car.pos.z, car.heading, car.vel.x * k, car.vel.z * k, 800);
+  else player.drop(car.pos.x + rx * 1.8, car.pos.y + 0.6, car.pos.z + rz * 1.8, car.heading, car.vel.x, car.vel.z);
   onFoot = true;
   player.active = true;
   car.engineOn = false;
   if (camMode === COCKPIT) camMode = 0;
   wasCockpit = null;
-  hud.message(car.altitude > 3 ? 'GERONIMO!' : 'Out you hop', 2);
+  hud.message(s.jet ? 'EJECT! EJECT!' : car.altitude > 3 ? 'GERONIMO!' : 'Out you hop', 2);
 ```
 
 The parachute is in `player.js`, and it's rules again:
@@ -286,7 +290,7 @@ this.vy -= G * dt * (this.chuteState === 'open' ? 1 - this.chute : 1);
 // the static line: open the canopy a moment after leaving (a helicopter, or
 // a roof's edge), if there's room
 this.airT = this.onGround ? 0 : this.airT + dt;
-if (this.hasChute && this.chuteState !== 'open' && this.airT > CHUTE.line && this.pos.y - ground > 2.5) this.chuteState = 'open';
+if (this.hasChute && this.chuteState !== 'open' && this.airT > CHUTE.line && this.pos.y - ground > 2.5 && (!this.openBelow || this.pos.y - ground < this.openBelow)) this.chuteState = 'open';
 if (this.chuteState === 'open') {
   this.chute = Math.min(1, this.chute + dt / CHUTE.open);
   this.vy += (-CHUTE.sink - this.vy) * Math.min(1, dt * 3 * this.chute);

@@ -29,6 +29,7 @@ The game is simple: drive, shoot zombies, find petrol. The code that builds the 
 | [Car, cameras and HUD](Car-And-Cameras) | Arcade physics, collision response, jumping off crests, the five cameras, auto-aim |
 | [Railways](Railways) | High-speed lines on viaducts beside the highways: why not over them, the clear strip, the height profile (three attempts), stations, solid trains to a timetable |
 | [Amphitheatres](Amphitheatres) | Robot pits and national arenas: robots v zombies shows for the crowds |
+| [Fast jets and the far view](Fast-Jets) | Flying a fighter (throttle, roll, stall, touchdown), autoland, the coarse land seen from high up |
 | [Flights](Flights) | Departures boards, planning a trip gate to gate (speed passes, heights, bank), the airliner, its cameras, the cloud deck |
 | [Racing and the derby](Racing-And-Derby) | Racetracks and derby stadiums: the circuit and its speed limits, AI rivals and wreckers, prizes |
 | [Compounds and missions](Compounds-And-Missions) | Walled compounds zombies can't enter, their turrets, food depots, and the job board |

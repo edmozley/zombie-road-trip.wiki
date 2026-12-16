@@ -144,3 +144,11 @@ zrt.chunks.chunks.size                               // chunks loaded
 
 - [Performance rules](Performance-Rules)
 - [Code traps](Code-Traps)
+
+## Flights and jets (16 Dec)
+
+- `zrt.fly(i)` starts flight `i` from the nearest airport; `zrt.flights.flight.t = 200` jumps ahead (forward only); `zrt.flightCam(m)`.
+- A jet in the air: `zrt.car.setSpec('jet'); zrt.car.place(x, 0, z, heading); zrt.car.onGround = false; zrt.car.pos.y = 3000; zrt.car.v = 300;` then `zrt.toggleAutoland()`, and `zrt.autoland().t = ...` to jump along the landing.
+- Logic tests import `flights.js` and `car.js` straight into a page: a `Car` runs headless with a stub `chunks` (`floorAt` and `collidersNear`), which is how the jet's take-off, turn, stall and touchdown were checked.
+- Headless Chrome draws only a few frames a second and caps `dt` at 0.05, so anything held in real time (a key press) runs several times slower. Check physics in a logic page, and positions and pictures on the stage.
+

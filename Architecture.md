@@ -83,7 +83,8 @@ function frame() {
     for (const p of fx.collect(car)) { ... }
     if (started && !riding && !flights.flight) shoot(dt);
     // up in the air, the zombies are left behind (they'd only spawn and vanish under you)
-    if (!flights.flight || flights.flight.pose.agl < 300) zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
+    const highJet = !onFoot && car.spec.jet && car.altitude > 300;
+    if ((!flights.flight || flights.flight.pose.agl < 300) && !highJet) zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
     fx.update(dt, time, who, target, viewDist(), (f) => {
       player.draw(f); grenades.draw(f); dragon.draw(f); turrets.draw(f); events.draw(f, time);
       if (flights.flight) flights.flight.draw(f, time);
@@ -99,6 +100,8 @@ function frame() {
   const pending = at ? chunks.update(at.x, at.z, 5) : 0;
   ...
   sky.setDeck(flights.flight ? flights.flight.plan.deckY : null);
+  ...   // the fog drawn back with height, and the far view (see Fast jets)
+  far.update(camera.position.x, camera.position.z, holeX, holeZ, range > near * 1.15);
   sky.update(dt, camera);
   chunks.faceMat.uniforms.time.value = time;   // animates the rivers
   renderer.render(scene, camera);
@@ -130,7 +133,7 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { animals, events, shows, flights,
+window.zrt = { animals, events, shows, flights, far, autoland: () => autoland, toggleAutoland,
   // testing: fly from the airport nearest you to its destination i (on the house)
   fly: (i = 0) => { ... },
   flightCam: (m) => { flightCam = m; },
