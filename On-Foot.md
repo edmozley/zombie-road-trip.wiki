@@ -85,7 +85,23 @@ The middle line is the important one. The car is *meant* to fly off crests. A pe
 
 ### The figure
 
-The same construction as a zombie (boxes and jointed limbs), but cyan, upright, and holding a pistol in both hands. Two details make it read as a person from behind, where you see it most:
+![The player figure from a low angle](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/player-figure.png)
+
+The first version was built like a zombie: boxes for the body and head, single lines for the limbs. That reads fine at a distance, but up close (and the player is always up close) it was a box on two sticks. What fixed it:
+
+- **Limbs are tubes.** `limb(a, b, r, c)` draws a narrow square tube between two points: four edges and a square at each end. It works out a side vector at right angles to the limb, so a tube follows the limb at any angle.
+- **Different colours for different parts:** cyan jacket, blue trousers, grey boots, orange backpack, yellow pistol. One colour all over reads as a blob of lines.
+- **Boots point forward**, so you can tell which way someone's facing even when you can't see the face.
+- **A backpack.** You mostly see the player from behind, and it gives the back view something to read.
+- **The torso tapers:** hips narrower than shoulders. A plain box reads as a robot.
+
+```js
+// A limb is a narrow square tube from a to b: four edges plus a square at
+// each end. Single lines read as sticks close up; tubes read as arms/legs.
+const limb = (a, b, r, c) => { ... };
+```
+
+The whole figure is about 150 lines, all written into the FX buffer, so it costs no draw calls. The torso detail that makes the back view read as a person:
 
 ```js
 // torso: hips narrower than shoulders, so the outline reads as a person
