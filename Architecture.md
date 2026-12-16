@@ -31,7 +31,7 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `rail.js` | ~330 | Railways: the network, the track's height profile, viaduct and stations, trains to a timetable. See [Railways](Railways) |
 | `dragon.js` | ~330 | The dragon: when it comes, the hunt, fire, being shot down, its wireframe. See [The dragon](The-Dragon) |
 | `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
-| `capitol.js` | ~660 | Government districts and their six architectures. See [Government districts](Government-Districts) |
+| `capitol.js` | ~880 | Government districts and their six architectures. See [Government districts](Government-Districts) |
 | `detail.js` | ~290 | Close-up detail on town and city buildings. See [Close-up detail](Close-Up-Detail) |
 | `navy.js` | ~800 | Coastal forts and naval bases. See [Forts and naval bases](Forts-And-Naval-Bases) |
 | `mansion.js` | ~480 | The estate's house: wall-frame facades, roofs, the dome, the portico, and the lamps, statues and balustrades round it. See [Estates and farms](Estates-And-Farms#the-house-mansionjs) |

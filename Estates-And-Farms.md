@@ -153,10 +153,14 @@ export function facade(b, T, F, y, floors, rnd, o = {}) {
 The house itself: the body, then each face as its **own item** anchored on that face, so the front's lines are built by the chunk the front stands in:
 
 ```js
-export function grandHouse(T, mu, rnd) {
+// o (for the capitols built from it, capitol.js): floors, the portico's
+// column count, a dome or not, wings or not. The defaults are the estate's house.
+export function grandHouse(T, mu, rnd, o = {}) {
+  const { floors = 3, cols: nCols = 6, dome: hasDome = true, wings = true } = o;
   const y = T.y0;
-  const M = [mu - 26, 140, mu + 26, 162], top = y + 3 * FH;
-  const P0 = mu - 11, P1 = mu + 11;                       // the portico's span
+  const M = [mu - 26, 140, mu + 26, 162], top = y + floors * FH;
+  const half = 11 * (nCols - 1) / 5;
+  const P0 = mu - half, P1 = mu + half;                   // the portico's span
   const MF = faces(...M);
   const cols = [];
   // main block: the body, then each face as its own item (spreads the build)
@@ -166,9 +170,9 @@ export function grandHouse(T, mu, rnd) {
     // a plinth course round the bottom
     for (const F of Object.values(MF)) slab(b, T, F, -0.3, F.len + 0.3, y - 0.3, y + 0.5, 0, 0.3, K.trim, false);
   }, [T.col(...M, top + 1)]);
-  T.at(mu, 140, (b) => facade(b, T, MF.front, y, 3, rnd, { skip: (a, f) => { const u = M[0] + a; return u > P0 - 0.5 && u < P1 + 0.5; } }));
-  T.at(mu, 162, (b) => facade(b, T, MF.back, y, 3, rnd, { french: true }));
-  for (const side of ['left', 'right']) T.at(side === 'left' ? M[0] : M[2], 151, (b) => facade(b, T, MF[side], y, 3, rnd, { bay: 3.6 }));
+  T.at(mu, 140, (b) => facade(b, T, MF.front, y, floors, rnd, { skip: (a, f) => { const u = M[0] + a; return u > P0 - 0.5 && u < P1 + 0.5; } }));
+  T.at(mu, 162, (b) => facade(b, T, MF.back, y, floors, rnd, { french: true }));
+  for (const side of ['left', 'right']) T.at(side === 'left' ? M[0] : M[2], 151, (b) => facade(b, T, MF[side], y, floors, rnd, { bay: 3.6 }));
 ```
 
 Then: the hipped slate roof with dormers and chimney stacks; a dome on a 16-sided drum with lit windows, gold ribs, a lantern and a gold ball; pavilion wings with giant pilasters and a pediment; and the portico. The portico is six fluted 12-sided columns with bases, capitals and volutes, an entablature with triglyphs and dentils, a pediment with a gold roundel and urns, and the gold double door under a lit fanlight. Its steps are real: each one is a collider marked `floor` and `stair`, so you walk up them.

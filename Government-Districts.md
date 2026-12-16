@@ -138,15 +138,78 @@ class Xf extends GeoBuilder {
 function place(T, Lt, { u, v, face = '-v', k = 1 }) {
 ```
 
-Turns are quarter turns only, so colliders stay boxes on the world axes. The payoff: the Neoclassical capitol is simply [the billionaire's house](Estates-And-Farms#the-house-mansionjs), drawn by `mansion.js` and placed at 2.3 times the size. Its dome, portico, wings, roof balustrades and pedimented windows all scale with it:
+Turns are quarter turns only, so colliders stay boxes on the world axes. The payoff: the Neoclassical capitol is simply [the billionaire's house](Estates-And-Farms#the-house-mansionjs), drawn by `mansion.js` with the district's options and placed at 2.0 to 2.6 times the size. Its dome, portico, wings, roof balustrades and pedimented windows all scale with it:
 
 ```js
-if (style === 'neoclassical') { M.grandHouse(seat, 0, rnd); place(T, seat, { u: 140, v: 200 + 140 * 2.3, face: '+v', k: 2.3 }); }
+if (style === 'neoclassical') {
+  const o = V.seat;
+  M.grandHouse(seat, 0, rnd, o);
+  place(T, seat, { u: 140, v: 200 + 140 * o.k, face: '+v', k: o.k });
 ```
+
+## Variety within a style
+
+Each style's buildings are designed in code, but the first version gave each style exactly one design. Two Beaux-Arts countries had the same palace, and all six ministries on a mall were identical. Now every district makes its own choices from its capital's seed. That seed is a separate random stream from the lit windows, so changing one never shifts the other:
+
+```js
+// Each district makes its own choices, from its capital's seed (a separate
+// stream from the lit windows, so changing one never shifts the other):
+// the shape of the water, the trees, three or four ministries a side, the
+// seat of government's options for its style, each ministry's own options,
+// and which of its style's monuments stands at the far end
+export function variantOf(s) {
+  const r = mulberry32(hash32(Math.round(s.x0), Math.round(s.z0), 9091));
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const B = BUILD[s.style];
+  const v = {
+    pool: pick(['long', 'twin', 'canal']),
+    trees: pick(['cone', 'round', 'clipped']),
+    perSide: pick([3, 3, 4]),
+    seat: B.vary(r, pick),
+    monument: pick(MONUMENTS[s.style]),
+  };
+  v.ministries = Array.from({ length: v.perSide * 2 }, () => B.varyMinistry(r, pick));
+  return v;
+}
+```
+
+Each style says what it can vary. The Gothic parliament, for example:
+
+```js
+// which end the clock tower stands at, how long and tall, the great tower, the spire
+vary: (r, pick) => ({ W: pick([170, 200, 230]), floors: pick([3, 3, 4]), rise: between(r, 9, 14), end: pick([-1, 1]), great: r() < 0.8, greatH: between(r, 80, 110), clockH: between(r, 50, 66), spire: r() < 0.7 }),
+varyMinistry: (r, pick) => ({ floors: pick([3, 4, 4, 5]), gables: pick([2, 3, 4]), turrets: r() < 0.7 }),
+```
+
+| Style | The seat of government varies | Each ministry varies | Monuments |
+|---|---|---|---|
+| Gothic Revival | length, floors, roof pitch, which end the clock tower is, great tower or not and its height, clock tower height, central spire | floors, 2-4 front gables, corner turrets | column, Gothic canopy memorial |
+| Neoclassical | size (2.0-2.6x), floors, 6/8/10 columns, dome, wings | floors, columned portico or pilasters, 6 or 8 columns, hipped or flat roof | obelisk, memorial temple, rotunda |
+| Brutalist | 3-5 tiers, how far each steps out, drum / stepped pyramid / nothing on top, service towers | floors, height on stilts, fin spacing, stair cores | needle, steel parabolic arch, monolith |
+| Beaux-Arts | length, glass dome / square cupola / towering mansard, end pavilions | floors, which floors have iron balconies, dormer spacing | triumphal arch, obelisk, column |
+| Art Deco | width, tower height, 2-4 setbacks, gold dome / gold spire / stepped crown | floors, a stepped crown, pier spacing | needle, twin pylons |
+| Modernist | plinth length, domes and bowls on the roof, twin towers / one / none, tower height | floors, height on stilts, sun-shade fins | giant flagpole, parabolic arch |
+
+The mall varies too: one long pool, twin pools with a fountain between, or a narrow canal with a round basin; cone, round or clipped trees; three ministries a side (110 m each) or four (80 m).
+
+To make the Neoclassical capitol vary, `grandHouse` takes options. The estate's house passes none, so it's unchanged:
+
+```js
+// o (for the capitols built from it, capitol.js): floors, the portico's
+// column count, a dome or not, wings or not. The defaults are the estate's house.
+export function grandHouse(T, mu, rnd, o = {}) {
+  const { floors = 3, cols: nCols = 6, dome: hasDome = true, wings = true } = o;
+```
+
+| | |
+|---|---|
+| ![One style, different buildings](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/gov-variety.png) | ![More monuments](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/gov-monuments.png) |
+
+In the 25 countries round home, all 25 districts build without errors. Chunks build in 2.5 to 6 ms; the worst is 10.1 ms, the first district built, which also pays for compiling and laying out.
 
 ## The six architectures
 
-Each style supplies `seat`, `ministry` and `monument` (`BUILD[style]` in `capitol.js`):
+Each style supplies `seat` and `ministry` (`BUILD[style]` in `capitol.js`) and a set of monuments (`MONUMENTS[style]`, drawn by `MON`). This table shows each style's signature design:
 
 | Style | Seat of government | Ministries | Monument |
 |---|---|---|---|
@@ -166,12 +229,10 @@ T.at(0, 0, (b) => {
   const w = 22.5, d = 11, sp = 7.3, spring = 21.7, at = 36, top = 50;
   for (const s of [-1, 1]) {
     box(b, s * sp, -0.3, -d, s * w, at, d, C.trim);
-    // the panels and the small arches through the piers' sides
     for (const zz of [-d - 0.05, d + 0.05]) { b.ring([[s * (sp + 2), 12, zz], [s * (w - 2), 12, zz], [s * (w - 2), 28, zz], [s * (sp + 2), 28, zz]], C.dark); b.line([s * (sp + 2), 20, zz], [s * (w - 2), 20, zz], C.dark); }
     let prev = [s * w + s * 0.05, 9, -4];
     for (let i = 1; i <= 8; i++) { const a = Math.PI * (1 - i / 8), p = [s * w + s * 0.05, 9 + Math.sin(a) * 4, Math.cos(a) * 4]; b.line(prev, p, C.dark); prev = p; }
   }
-  // the vault: semicircle on both faces, its soffit, the spandrels above
   const arc = (z) => Array.from({ length: 13 }, (_, i) => { const a = Math.PI * i / 12; return [Math.cos(a) * sp, spring + Math.sin(a) * sp, z]; });
   const A = arc(-d), B = arc(d);
   for (let i = 0; i < 12; i++) {
@@ -181,8 +242,8 @@ T.at(0, 0, (b) => {
   }
   for (let i = 0; i <= 12; i += 3) b.line(A[i], B[i], C.trim);
   box(b, -sp, at, -d, sp, at + 0.01, d, C.trim);
-  box(b, -w - 0.6, at, -d - 0.6, w + 0.6, at + 2, d + 0.6, C.trim);                // the cornice
-  box(b, -w, at + 2, -d, w, top - 1, d, C.trim);                                    // the attic
+  box(b, -w - 0.6, at, -d - 0.6, w + 0.6, at + 2, d + 0.6, C.trim);
+  box(b, -w, at + 2, -d, w, top - 1, d, C.trim);
   box(b, -w - 0.4, top - 1, -d - 0.4, w + 0.4, top, d + 0.4, C.trim);
   for (let x = -w + 1.5; x < w - 1; x += 3) for (const zz of [-d - 0.05, d + 0.05]) b.ring([[x, at + 4, zz], [x + 2, at + 4, zz], [x + 2, top - 3, zz], [x, top - 3, zz]], C.dark);
 }, [T.col(-22.5, -11, -7.3, 11, 50), T.col(7.3, -11, 22.5, 11, 50)]);
@@ -199,7 +260,6 @@ T.at(0, 0, (b) => {
 
 ## Known gaps
 
-- All six ministries in a district are the same design.
 - The buildings are solid, with no interiors.
 - Abroad, the capital can be some way from the middle of the country (it's the nearest city with room).
 
