@@ -172,7 +172,7 @@ The layout uses its own seeded PRNG, `mulberry32(hash32(s.i, s.j, world.seed * 1
 
 | Type | Layout, gate to back |
 |---|---|
-| Airport | Car park, glass terminal with canopy, jet bridges, apron with parked planes in different liveries, taxiway, runway. "Nothing taller than a windsock in the runway strip". Helicopters on the pads at the far end are real: take one and fly |
+| Airport | Car park, glass terminal with canopy and a lit DEPARTURES door, jet bridges, apron with parked planes in different liveries (the middle stand is kept free: it's the gate your own [flight](Flights) uses), taxiway, runway. "Nothing taller than a windsock in the runway strip". Helicopters on the pads at the far end are real: take one and fly. The airliner model is `airlinerModel` in `flights.js`, shared with the plane you fly in |
 | Spaceport | Assembly building and control centre at the front; a crawlerway to two launch pads at the back, well apart and far from everything else |
 | Military base | Concrete walls, a watchtower on every corner, a gate you drive under with a chicane behind it. Barracks by the gate, a vehicle park in the middle (a row of tanks, a row of lorries with an armoured car in every fourth bay - all real, fuelled and armed), hangars with army helicopters on the pads in front, then radar and ammo bunkers at the back |
 | Power station | Switchyard and transmission pylons at the front (power leaves by road), turbine hall and boiler house, red and white chimneys with warning lights; then coal stores and cooling towers by the river (thermal) or turbine sheds and tanks (gas) |

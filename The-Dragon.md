@@ -41,13 +41,15 @@ export const DRAGON = {
 };
 ```
 
+A passenger on a [flight](Flights) doesn't count, and can't be burned: the dragon hunts people who fly themselves.
+
 **"In the air"** is worked out in `main.js` each frame: more than 4 m above whatever is below you (the ground or a roof), in a helicopter or on foot - so a parachute jump counts, and so does a base jump. Time on the ground counts back down three times as fast, so hopping down for a second doesn't reset it.
 
 ```js
 // the dragon: it counts how long you've been up, chases, burns, leaves
-const aloft = started && (onFoot ? !player.onGround && player.pos.y - player.floor() > 4 : !!car.spec.fly && car.altitude > 4);
+const aloft = started && !flights.flight && (onFoot ? !player.onGround && player.pos.y - player.floor() > 4 : !!car.spec.fly && car.altitude > 4);
 const burned = dragon.update(dt, onFoot ? player : car, aloft);
-if (burned > 0) {
+if (burned > 0 && !flights.flight) {
   if (onFoot) player.health = Math.max(0, player.health - DRAGON.burnFoot * burned);
   else car.damage(DRAGON.burn * burned);
   shake = Math.max(shake, 0.12);

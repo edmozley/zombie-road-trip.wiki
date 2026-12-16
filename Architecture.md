@@ -76,20 +76,29 @@ function frame() {
     readInput();
     car.update(dt, onFoot ? parked : input);
     if (riding) ride(dt);
+    else if (flights.flight) fly(dt);
     else if (onFoot) player.update(dt, footInput);
     // petrol station: stop under the canopy to refuel + patch up
     ...
     for (const p of fx.collect(car)) { ... }
-    if (started && !riding) shoot(dt);
-    zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
+    if (started && !riding && !flights.flight) shoot(dt);
+    // up in the air, the zombies are left behind (they'd only spawn and vanish under you)
+    if (!flights.flight || flights.flight.pose.agl < 300) zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
     fx.update(dt, time, who, target, viewDist(), (f) => {
       player.draw(f); grenades.draw(f); dragon.draw(f); turrets.draw(f); events.draw(f, time);
+      if (flights.flight) flights.flight.draw(f, time);
       ...   // and the trains near you
     });
     updateCamera(dt);
   }
   const focus = onFoot ? player : car;
-  const pending = chunks.update(focus.pos.x, focus.pos.z, 5);
+  // on a flight the world loads round the plane only while it's low enough
+  // to see the ground (up above the cloud deck there's nothing to load)
+  const at = flights.flight ? flights.flight.streamAt() : focus.pos;
+  const tLoad = performance.now();
+  const pending = at ? chunks.update(at.x, at.z, 5) : 0;
+  ...
+  sky.setDeck(flights.flight ? flights.flight.plan.deckY : null);
   sky.update(dt, camera);
   chunks.faceMat.uniforms.time.value = time;   // animates the rivers
   renderer.render(scene, camera);
@@ -101,7 +110,7 @@ Things to notice:
 
 - **`dt` is capped at 0.05s.** A hitch (a tab switch, a slow chunk) can't launch the car through a wall in one giant step.
 - **Chunk streaming runs even while paused**, with a 5ms budget, so the world keeps filling in. See [Chunks and streaming](Chunks-And-Streaming).
-- **Everything follows the "focus":** the car when you're driving, the player when you're on foot. Streaming, the HUD, pickups and the effects buffer all centre on it. The player and the car share the names they're read by (`pos`, `heading`, `speed`, `health`), so most code doesn't care which it has.
+- **Everything follows the "focus":** the car when you're driving, the player when you're on foot. On a [flight](Flights) the player rides in the plane, and the world only streams round it while it's low enough to see the ground. Streaming, the HUD, pickups and the effects buffer all centre on it. The player and the car share the names they're read by (`pos`, `heading`, `speed`, `health`), so most code doesn't care which it has.
 - **Rivers animate through one uniform.** `time` is shared by the face and decal materials, so one assignment moves every river on screen.
 
 ## Quality presets
@@ -121,7 +130,11 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { animals, events, shows, saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { nearShop = s; openShop(); },
+window.zrt = { animals, events, shows, flights,
+  // testing: fly from the airport nearest you to its destination i (on the house)
+  fly: (i = 0) => { ... },
+  flightCam: (m) => { flightCam = m; },
+  saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { nearShop = s; openShop(); },
   fleet, toggleVehicle, vehicleNearby, input, grenades, TAKEN, dragon, missions, turrets, compoundAt, openBoard, setFoot: (v) => { ... },
   ...
   settle: () => { ... },

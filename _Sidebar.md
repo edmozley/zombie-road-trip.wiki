@@ -25,6 +25,7 @@
 - [Compounds and missions](Compounds-And-Missions)
 - [Racing and the derby](Racing-And-Derby)
 - [Amphitheatres](Amphitheatres)
+- [Flights](Flights)
 - [Railways](Railways)
 - [On foot](On-Foot)
 - [Weapons and gun shops](Weapons-And-Gun-Shops)

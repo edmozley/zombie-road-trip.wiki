@@ -288,7 +288,7 @@ Where you are at a station decides what E does:
 // ('door'), or up on the platform ('platform', with `lift` true when you're
 // by the lift's top)
 function stationSpot() {
-  if (!onFoot || riding || !player.onGround) return null;
+  if (!onFoot || riding || flights.flight || !player.onGround) return null;
   const x = player.pos.x, y = player.pos.y, z = player.pos.z;
   for (const ch of chunks.chunks.values()) for (const p of ch.platforms) {
     const r = p.plat;
