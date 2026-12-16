@@ -15,6 +15,7 @@
 - [Buildings and facades](Buildings-And-Facades)
 - [Close-up detail](Close-Up-Detail)
 - [Industrial sites](Industrial-Sites)
+- [Government districts](Government-Districts)
 - [Estates and farms](Estates-And-Farms)
 
 **Things that move**

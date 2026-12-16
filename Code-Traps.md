@@ -135,7 +135,11 @@ When one chunk wins a hash contest among its neighbours, check the spot fits *be
 
 The close-up detail layer never replaces base geometry; change the base and the detail must follow (it shares the bay grid). And `rebuildAt` must re-add a chunk's detail at once or it blinks out for a frame. See [Close-up detail](Close-Up-Detail).
 
-## 32. Known gaps (not bugs yet, but they will be)
+## 32. A capital must have room
+
+Choosing the city nearest a country's middle put every foreign capital on the mountain spine, where no district fits. Choose the nearest city that *fits* (`capitalOf`). And describe() checks a government district before the city zone, or the mall reads "city centre".
+
+## 33. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 

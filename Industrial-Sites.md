@@ -188,3 +188,4 @@ Each also places pickups: a site is worth driving into for ammo, petrol or repai
 - [World generation](World-Generation) - `graded()` levels sites and their access roads
 - [Code traps](Code-Traps) - the re-entry guard
 - [Estates and farms](Estates-And-Farms) - the seventh type
+- [Government districts](Government-Districts) - the eighth, inside a city

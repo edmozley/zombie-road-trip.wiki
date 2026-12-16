@@ -121,7 +121,7 @@ It's built the way the town buildings are: on **wall frames**. A face is a start
 ```js
 // The four faces of an axis-aligned rectangle in (u, v): o = start corner,
 // d = along the wall, n = out of the wall
-function faces(u0, v0, u1, v1) {
+export function faces(u0, v0, u1, v1) {
   return {
     front: { o: [u0, v0], d: [1, 0], n: [0, -1], len: u1 - u0 },
     back: { o: [u1, v1], d: [-1, 0], n: [0, 1], len: u1 - u0 },
@@ -130,7 +130,7 @@ function faces(u0, v0, u1, v1) {
   };
 }
 // point on a wall: a metres along, height y, out metres in front of it
-const at = (T, F, a, y, out = 0.05) => T.P(F.o[0] + F.d[0] * a + F.n[0] * out, y, F.o[1] + F.d[1] * a + F.n[1] * out);
+export const at = (T, F, a, y, out = 0.05) => T.P(F.o[0] + F.d[0] * a + F.n[0] * out, y, F.o[1] + F.d[1] * a + F.n[1] * out);
 ```
 
 A window is lit glass, glazing bars, a surround, a sill and, on the grand first floor, a pediment:
@@ -138,7 +138,7 @@ A window is lit glass, glazing bars, a surround, a sill and, on the grand first 
 ```js
 // a sash window: lit glass, glazing bars (six over six), a moulded surround,
 // a sill, and (piano nobile) a pediment: 'tri' or 'seg'
-function sash(b, T, F, a, w, y0, y1, lit, ped) {
+export function sash(b, T, F, a, w, y0, y1, lit, ped) {
 ```
 
 `facade()` dresses one face of a block, bottom to top: rusticated joints on the ground floor, string courses, quoins up both corners, windows in an odd number of bays (the middle one lines up with the door), the cornice with dentils, and the balustrade with urns on piers:
@@ -147,7 +147,7 @@ function sash(b, T, F, a, w, y0, y1, lit, ped) {
 // One face of a block: rustication, string courses, quoins, windows,
 // cornice and dentils, the roof balustrade with urns.
 // skip(a, floor) leaves a window out (the portico, a door).
-function facade(b, T, F, y, floors, rnd, o = {}) {
+export function facade(b, T, F, y, floors, rnd, o = {}) {
 ```
 
 The house itself: the body, then each face as its **own item** anchored on that face, so the front's lines are built by the chunk the front stands in:
