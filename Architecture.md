@@ -87,7 +87,7 @@ function frame() {
     const highJet = (!onFoot && car.spec.jet && car.altitude > 300) || !!seat;      // (in the stands, nothing bites)
     if ((!flights.flight || flights.flight.pose.agl < 300) && !highJet) zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
     fx.update(dt, time, who, target, viewDist(), (f) => {
-      player.draw(f); grenades.draw(f); dragon.draw(f); turrets.draw(f); events.draw(f, time);
+      player.draw(f); zombies.drawNear(f); grenades.draw(f); dragon.draw(f); turrets.draw(f); events.draw(f, time);
       if (flights.flight) flights.flight.draw(f, time);
       ...   // and the trains near you
     });

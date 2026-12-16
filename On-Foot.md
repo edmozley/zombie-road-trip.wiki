@@ -152,7 +152,7 @@ The FX buffer limits went up to match (48,000 line and 30,000 face vertices). On
 // a frame along a bone from a to b: Y runs the bone's length, Z faces the way
 // `ref` says (forward for legs, up for arms - whichever isn't along the bone),
 // X = the side (times `side`, so a left leg's pocket is on its outside too)
-function boneFrame(a, b, side = 1) {
+export function boneFrame(a, b, side = 1) {
   const Y = sub(b, a), u = norm(Y);
   let ref = [0, 0, 1];
   if (Math.abs(dot(u, ref)) > 0.8) ref = [0, 1, 0];

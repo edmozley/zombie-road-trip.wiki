@@ -66,6 +66,62 @@ for (const a of [g.attributes.position, g.attributes.color]) {
 Two savings. The draw range means stale vertices past `v` are never drawn, so they don't need clearing. The update range means only the used part of the buffer is sent to the GPU each frame, not all 400 zombies' worth.
 
 
+
+## Up close: level of detail
+
+Ed (16 Dec): "Can we add more geometry to the zombies or will it kill compute as there are so many. Are there tricks you can use?" The trick is **level of detail**. Hundreds of zombies at about 30 lines each is all you can see from a distance anyway. Only the nearest ones need more, and only they get it.
+
+| | |
+| --- | --- |
+| ![From your shoulder](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/zombies-back.png) | ![Up close](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/zombies-front.png) |
+| The detailed ones near you, the line horde behind | Reaching for you: hi-vis, a torn shirt, a suit |
+
+```js
+// The zombies near you, in detail - without paying for the whole horde.
+//
+// The trick is level of detail. There are hundreds of zombies, each written
+// into one line buffer every frame (zombies.js), about 30 lines apiece - far
+// away that's all you can see anyway. Only the NEAREST (up to 20, within 32 m;
+// let go again past 36 m, so none flickers between the two) get a real body:
+// built once, here, as templates of points, solid triangles and seam
+// outlines, and each frame only placed on that zombie's bones - like your own
+// figure (figure.js). About 400 triangles and 170 lines each, so 20 of them
+// cost well under a millisecond and no draw calls of their own (FX buffer).
+//
+// Rules for how they read:
+//  - hunched: the body pitched forward, the head forward and tilted to one
+//    side (each zombie its own tilt), the jaw hanging open, eyes that glow
+//  - what they're doing shows: chasing, both arms reach for you; wandering,
+//    the arms hang and swing
+//  - five outfits, picked per zombie: a torn shirt (ribs showing through the
+//    rip, one sleeve gone), an office suit and tie, a hospital gown, a hi-vis
+//    labourer, a tracksuit - the body stays red, so they still read as zombies
+//  - clawed hands; shoes, or bare feet under a gown
+```
+
+**Who gets detail:** `pick()` in `zombies.js` runs after the zombies move each frame. The detailed ones are skipped in the line buffer and drawn by `drawNear()` from inside the FX callback, with the same fade when they die and the same white flash when hit:
+
+```js
+  pick(px, pz) {
+    const near = [];
+    for (const z of this.list) {
+      const d = Math.hypot(z.x - px, z.z - pz);
+      if (d < (z.lod ? ZDETAIL.far : ZDETAIL.near)) near.push([d, z]);
+      z.lod = false;
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < near.length && i < ZDETAIL.max; i++) near[i][1].lod = true;
+  }
+```
+
+**The body** reuses the player figure's template builder (`Part` and `boneFrame` from `figure.js`). Each outfit's parts are built once when the game loads. Each frame a zombie's parts are placed on its bones: the same walk, sway and fall as the line version, so switching between the two doesn't jump. On top of that:
+
+- **The torso** pitches forward: 0.2 rad, more for runners.
+- **The head** pitches further, and rolls by the zombie's own `tilt`.
+- **The arms** reach for you when the zombie is chasing, and hang and swing when it isn't.
+
+**Measured:** 13 zombies near you came to 2,380 lines and 6,450 triangles, and took 0.29 ms a frame to pose and write, on the test machine, which renders in software. At the cap of 20 that's about 0.45 ms, however big the horde. The FX buffer limits went up to 80,000 line vertices and 72,000 face vertices; only the part in use is uploaded each frame.
+
 ## Running away (the setting)
 
 Z, or ZOMBIES on the start screen: they hunt you (the default), or they run from you so you can explore in peace. A zombie that would chase you `flee`s instead, a little faster than it would chase, and nothing bites. See [Getting around](Getting-Around#the-zombie-setting).
