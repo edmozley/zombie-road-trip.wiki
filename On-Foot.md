@@ -28,7 +28,7 @@ function toggleVehicle() {
   const side = s.radius + 0.5, end = Math.max(-s.size[1], s.size[3]) + 1.2;
   const spots = [[rx * side, rz * side], [-rx * side, -rz * side], [-fx * end, -fz * end], [fx * end, fz * end]];
   for (const [dx, dz] of spots) {
-    if (player.place(car.pos.x + dx, car.pos.z + dz, car.heading)) {
+    if (player.place(car.pos.x + dx, car.pos.z + dz, car.heading, car.pos.y)) {
       onFoot = true;
       ...
 ```
@@ -90,11 +90,11 @@ if (this.pos.y <= ground) {
   if (this.chuteState) this.chuteState = this.chute > 0 ? 'down' : null;
   this.pos.y = ground; this.vy = 0; this.onGround = true;
 }
-else if (this.onGround && this.pos.y - ground < 0.6 && this.vy <= 0) { this.pos.y = ground; this.vy = 0; }
+else if (this.onGround && this.pos.y - ground < 0.6 && this.vy <= 0) { this.pos.y = ground; this.vy = 0; this.onRoof = ground > terrain + 2; }
 else this.onGround = false;
 ```
 
-Landing faster than `HARD_LANDING` (12 m/s, a fall of about 3 m) hurts, so jumping off a bridge does too. The parachute parts are explained on [Vehicles and helicopters](Vehicles-And-Helicopters#the-parachute).
+`ground` is the floor under you: the terrain, or a roof (`ChunkManager.floorAt` - anything wider than 3 m), so you can stand on a skyscraper. Landing faster than `HARD_LANDING` (12 m/s, a fall of about 3 m) hurts, so jumping off a bridge does too. The parachute parts are explained on [Vehicles and helicopters](Vehicles-And-Helicopters#the-parachute).
 
 The middle line is the important one. The car is *meant* to fly off crests. A person walking downhill would fly off every slope without it: when you're on the ground and the ground drops away by less than 0.6m, you're stuck to it. A 6.5m/s jump with gravity 22 peaks at about 1m, enough to clear a low wall (colliders are skipped once you're above their `top`).
 

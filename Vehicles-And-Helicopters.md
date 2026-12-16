@@ -266,21 +266,24 @@ if (s.fly && car.altitude > 0.6) {
 The parachute is in `player.js`, and it's rules again:
 
 ```js
+//  - Roofs are floors: you can stand on anything wider than 3 m (roofs, not
+//    lamp posts or tree trunks) - ChunkManager.floorAt.
 //  - Parachute (jumping out of a helicopter): a static line opens it 0.7 s
 //    after you leave, as paratroopers' do - if there's room (2.5 m+). A
 //    square canopy always flies forward: W faster, S slower, A/D slip
-//    sideways, the mouse turns. You can't land on a roof (you slide off the
-//    edge). Landing hard without one hurts - that's falls in general.
+//    sideways, the mouse turns. Land on a roof and you bundle it up again:
+//    step off the edge and it opens again (base jumping). It's only spent
+//    when you land on the ground. Landing hard without one hurts - that's
+//    falls in general.
 ```
 
 ```js
 // an open canopy takes your weight (gravity fades out as it opens)
 this.vy -= G * dt * (this.chuteState === 'open' ? 1 - this.chute : 1);
-// the static line: open the canopy a moment after leaving, if there's room
-if (this.chuteState === 'packed' && !this.onGround) {
-  this.airT += dt;
-  if (this.airT > CHUTE.line && this.pos.y - ground > 2.5) this.chuteState = 'open';
-}
+// the static line: open the canopy a moment after leaving (a helicopter, or
+// a roof's edge), if there's room
+this.airT = this.onGround ? 0 : this.airT + dt;
+if (this.hasChute && this.chuteState !== 'open' && this.airT > CHUTE.line && this.pos.y - ground > 2.5) this.chuteState = 'open';
 if (this.chuteState === 'open') {
   this.chute = Math.min(1, this.chute + dt / CHUTE.open);
   this.vy += (-CHUTE.sink - this.vy) * Math.min(1, dt * 3 * this.chute);
@@ -293,6 +296,30 @@ if (this.chuteState === 'open') {
 Gravity fades out as the canopy opens and drag holds you at 4.5 m/s. (The first version kept full gravity and let drag fight it: the two balanced at 11.5 m/s, not 4.5 - the test caught it.) A square canopy always flies forward at about 5.5 m/s; W and S speed it up and slow it down, A and D slip sideways, and the mouse turns. You can shoot on the way down.
 
 Landing faster than 12 m/s hurts - that's any fall, so jumping off a bridge does too - and a fall from 30 m with no canopy is fatal. The canopy is 8 cells of orange and white lines in the FX buffer (no extra draw calls), and after landing it sinks onto you and is gone. While it's open the shoulder camera hangs 6 m further back and 2.5 m higher so you can see it.
+
+## Roofs, and base jumping
+
+![Coming in to land on a skyscraper roof](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/roof-landing.png)
+
+Anything wider than 3 m is a floor - roofs, but not lamp posts, tree trunks or bridge railings. `ChunkManager.floorAt` finds the highest one under a point that you could be standing on:
+
+```js
+floorAt(x, z, y, min = 3) {
+  let best = -Infinity;
+  for (const c of this.collidersNear(x, z, 0.01, this._floor || (this._floor = []))) {
+    if (c.bottom !== undefined || c.x1 - c.x0 < min || c.z1 - c.z0 < min) continue;
+    if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1 || c.top > y + 0.6) continue;
+    if (c.top > best) best = c.top;
+  }
+  return best;
+}
+```
+
+The player's floor and the helicopter's are `max(world.height(), floorAt())`, so a helicopter lands on a 214 m tower exactly as it lands on a field (tested: it settles on the roof in 3.6 s and stays put), you can step out onto the roof - `place()` is given the helicopter's height and refuses any spot that would be off the edge - and a parachute can land there. A square canopy glides forward at 5.5 m/s, so landing on a 29 m roof means holding S (2.5 m/s) and coming in from not too high: a skill, as it should be.
+
+A roof landing bundles the canopy up again (`hasChute` stays true), so walking off the edge is a base jump: the same static line opens it 0.7 s later. It's only spent when you land on the ground. Tested: 214 m down in 48 s, unhurt.
+
+Two traps came with this. Sitting exactly on a roof has to count as *above* it in the helicopter's collision check, or it's pushed off the edge ([Code traps](Code-Traps)). And `floorAt` must skip anything with a `bottom`: bridge railings would otherwise be floors.
 
 ## Guns and armour
 
@@ -335,4 +362,5 @@ The kind of vehicle you're in is saved with your kit, with its fuel, armour and 
 - [On foot](On-Foot) - getting out, walking, aiming
 - [Industrial sites](Industrial-Sites) - the site frame the bases and airports use
 - [Performance rules](Performance-Rules) - why parked vehicles are baked
-- [Code traps](Code-Traps) - traps 15-18 came from this work
+- [The dragon](The-Dragon) - what comes for you if you stay up too long
+- [Code traps](Code-Traps) - traps 15-19 came from this work

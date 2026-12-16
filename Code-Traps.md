@@ -83,7 +83,11 @@ Wiping the save and reloading the page fires `pagehide`, and the page-hide handl
 
 The cameras glide towards where they should be. That's fine frame to frame, but after a jump in position (bailing out 60 m up, taking a vehicle across the airfield) a glide is a long swoop through the scenery. Both cameras cut instead when they're far behind (15 m on foot, 60 m in a vehicle). In headless tests it's worse: with 3 frames the camera never arrives, so use `zrt.settle()`.
 
-## 19. Known gaps (not bugs yet, but they will be)
+## 19. Sitting on a roof is not "inside" it
+
+Helicopters land on roofs (`floorAt`). Their collision check used to skip a box only when `pos.y > c.top` - and a helicopter sitting *exactly* on the roof isn't above it, so every frame it was pushed out sideways off the edge. The check is `pos.y > c.top - 0.05` now. Anything else that stands on roofs needs the same allowance (the player's uses `c.top - 0.3`).
+
+## 20. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 

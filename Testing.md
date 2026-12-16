@@ -52,6 +52,7 @@ Headless Chrome under SwiftShader manages **two or three frames** of the full ga
 
 - `zrt.settle()` runs the camera update with a huge time step, so it lands where it's going at once;
 - `zrt.vehicleFire()` fires the vehicle's gun once, now;
+- `?dragon=N` brings the dragon after N seconds in the air, and `zrt.dragon` can be placed by hand;
 - `zrt.toggleVehicle()`, `zrt.vehicleNearby()`, `zrt.fleet`, `zrt.TAKEN` drive and inspect getting in and out;
 - pausing (a `KeyP` keydown on the iframe's window) stops the game moving the camera, for still shots you aim yourself;
 - shells and grenades can be stepped by calling `zrt.grenades.update(1/60, ...)` in a loop.

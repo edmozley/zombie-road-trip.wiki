@@ -71,7 +71,9 @@ collide(hard, k) {
   this.impact = 0;
   const cols = this.chunks.collidersNear(this.pos.x, this.pos.z, R + 1, this._cols || (this._cols = []));
   for (const c of cols) {
-    if (this.pos.y > c.top) continue;      // flew over it
+    // TRAP: sitting exactly on a roof (helicopters land on them) counts as
+  // above it - with a plain `> c.top` it gets pushed off the edge
+  if (this.pos.y > c.top - 0.05) continue;      // flew over it (or landed on its roof)
     if (c.bottom !== undefined && this.pos.y + 1.5 < c.bottom) continue;  // underneath it (bridge railings)
     const qx = clamp(this.pos.x, c.x0, c.x1), qz = clamp(this.pos.z, c.z0, c.z1);
     const dx = this.pos.x - qx, dz = this.pos.z - qz;
