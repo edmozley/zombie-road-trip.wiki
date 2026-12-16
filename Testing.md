@@ -14,6 +14,8 @@ There is no Node and no test framework. Testing is done with headless Chrome, in
 | `demo=N` | Auto-start and drive forward for N seconds, firing |
 | `horde=N` | Drop N zombies on the road just ahead |
 | `nav=N` | Preselect the Nth place in NEARBY |
+| `foot=1` | Start on foot |
+| `aim=mouse\|assist\|auto` | The aim setting on foot |
 
 ## Screenshots
 
@@ -87,6 +89,10 @@ const HEAD = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 };
 Don't spawn inside a building: the collision code will push the car out, but the shot will be of a wall. The drone camera (`cam=3`) sits too close to show a whole site; the far camera (`cam=1`) from outside the gate works better.
 
 Delete `tools/` when you're done.
+
+### A logic page with fake objects
+
+`rayHit`, `nearestToRay` and the player's movement don't need a real world. A logic page can build fake ones: a `world` whose `height()` returns 0, a `chunks` whose `collidersNear()` returns one wall, and zombies as plain `{x, z, y, state}` objects on a `Zombies` made with `Object.create(Zombies.prototype)` (no scene needed). The checks on the [On foot](On-Foot) page were run that way.
 
 ## Testing from the console
 

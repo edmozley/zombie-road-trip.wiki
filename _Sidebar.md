@@ -15,6 +15,7 @@
 
 **Things that move**
 - [Car, cameras and HUD](Car-And-Cameras)
+- [On foot](On-Foot)
 - [Zombies and effects](Zombies-And-Effects)
 
 **Working on it**

@@ -12,7 +12,7 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 
 | File | Lines | What it does |
 |---|---|---|
-| `main.js` | ~330 | Game loop, input, quality presets, the five cameras, shooting, refuelling, URL test options |
+| `main.js` | ~600 | Game loop, input, quality presets, the cameras (five in the car, the shoulder camera on foot), shooting with the three aim settings, getting in and out, game over, refuelling, URL test options |
 | `world.js` | ~450 | **World rules, pure maths, no rendering.** Noise terrain, biomes, settlements and urban density, rivers, industrial site planning, and the height layers |
 | `chunks.js` | ~860 | Builds one 100m chunk: terrain mesh and grid, water, roads, junctions, bridges, blocks and lots, countryside props. Also `ChunkManager` (streaming and colliders) |
 | `buildings.js` | ~560 | Town architecture: six skyscraper styles, offices and flats, shops, houses, facades, rooftops, street furniture |
@@ -20,6 +20,7 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `geo.js` | ~200 | `GeoBuilder` (faces, decals, lines, surface weights) and 2D footprint helpers |
 | `ground.js` | ~210 | One `ShaderMaterial` for every face in the world |
 | `car.js` | ~360 | Arcade physics, collisions, the car model, the cockpit interior |
+| `player.js` | ~210 | On foot: walking, jumping, collisions, the pistol and the figure. See [On foot](On-Foot) |
 | `zombies.js` | ~230 | Spawning, AI and batched rendering |
 | `fx.js` | ~230 | Pickups, tracers, target marker, spinners, the navigation beacon |
 | `hud.js` | ~300 | DOM HUD, minimap and the NEARBY points-of-interest panel |
@@ -55,16 +56,18 @@ function frame() {
   if (!paused) {
     time += dt;
     readInput();
-    car.update(dt, input);
+    car.update(dt, onFoot ? parked : input);
+    if (onFoot) player.update(dt, footInput);
     // petrol station: stop under the canopy to refuel + patch up
     ...
     for (const p of fx.collect(car)) { ... }
     if (started) shoot(dt);
-    zombies.update(dt, car, viewDist(), time);
-    fx.update(dt, time, car, target, viewDist());
+    zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
+    fx.update(dt, time, who, target, viewDist(), (f) => player.draw(f));
     updateCamera(dt);
   }
-  const pending = chunks.update(car.pos.x, car.pos.z, 5);
+  const focus = onFoot ? player : car;
+  const pending = chunks.update(focus.pos.x, focus.pos.z, 5);
   sky.update(dt, camera);
   chunks.faceMat.uniforms.time.value = time;   // animates the rivers
   renderer.render(scene, camera);
@@ -76,6 +79,7 @@ Things to notice:
 
 - **`dt` is capped at 0.05s.** A hitch (a tab switch, a slow chunk) can't launch the car through a wall in one giant step.
 - **Chunk streaming runs even while paused**, with a 5ms budget, so the world keeps filling in. See [Chunks and streaming](Chunks-And-Streaming).
+- **Everything follows the "focus":** the car when you're driving, the player when you're on foot. Streaming, the HUD, pickups and the effects buffer all centre on it. The player and the car share the names they're read by (`pos`, `heading`, `speed`, `health`), so most code doesn't care which it has.
 - **Rivers animate through one uniform.** `time` is shared by the face and decal materials, so one assignment moves every river on screen.
 
 ## Quality presets
@@ -95,7 +99,7 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { world, chunks, car, zombies, scene, camera, renderer };
+window.zrt = { world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect };
 ```
 
 So in the browser console you can ask the world anything, for example `zrt.world.describe(zrt.car.pos.x, zrt.car.pos.z)` or `zrt.world.siteAt(1200, -200)`, or check `zrt.renderer.info.render.calls` for the draw-call count.

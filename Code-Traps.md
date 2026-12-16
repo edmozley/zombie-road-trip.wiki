@@ -51,7 +51,11 @@ The shader wraps world coordinates to keep floats precise: `mod(vWorld.xz, 4000.
 
 With Apache's `headers_module` off, a browser can keep old JavaScript modules. A reused headless profile once showed a "teleport" bug that was really old code running. **Use a fresh profile for every headless run**, and Ctrl+F5 in a normal browser after pulling changes. See [Testing](Testing).
 
-## 11. Known gaps (not bugs yet, but they will be)
+## 11. Heading grows to the left
+
+`forward = (sin h, cos h)`, and the car's and player's local +x is their **left**. So turning right means *decreasing* the heading: mouse look does `heading -= movementX * sens`, and the right-hand vector is `(-cos h, sin h)`. The driver's door is on that side, because it's a UK right-hand-drive car. Get the sign wrong and the mouse turns the wrong way, or you climb out of the passenger door.
+
+## 12. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 

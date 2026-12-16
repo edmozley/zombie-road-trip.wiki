@@ -93,6 +93,10 @@ spawn(px, pz, viewDist) {
 
 12% of zombies are **runners**: 5-7m/s instead of 1-2m/s, but only 1 hit point instead of 2.
 
+## Who they chase
+
+When you're on foot, `update()` gets the player as a fifth argument, and zombies chase and bite you instead of the car, harder and closer. See [On foot](On-Foot).
+
 ## The AI: two states
 
 ```js
