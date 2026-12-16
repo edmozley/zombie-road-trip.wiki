@@ -231,16 +231,85 @@ On foot: **Q** or the mouse wheel cycles through the weapons you own; **1-5** pi
 Headless Chrome runs too few frames to watch a shot land, so `window.zrt.fireOnce()` fires one shot of the current weapon immediately. Three test pages were used:
 
 - **Shop (9 checks):** opens and pauses; buying a shotgun (cost, owned, comes with shells, button turns to Owned); buying ammo; the laser too dear with "You need £1,480 more"; grenades; selling back at half; selling ammo; Esc leaves. All pass, clicking the real buttons.
+- **Walls and saves (14 checks, logic page):** a wall 10m ahead stops a shot at 10m; a short shot goes its full range; shots over a wall clear it; a bridge railing only blocks at its own height; a diagonal shot; a steep upward shot; a ray starting inside a box ignores it; a save round-trips; a junk save is cleaned; an unknown version or no save gives a fresh kit.
+- **In the game (8 checks):** a laser aimed through Dunbridge Arms at five zombies behind it kills none, and the same aim at a queue in the open street kills four (the control); the kit survives a reload and shows on the start screen; Forget wipes it.
 - **Grenades (7 checks):** goes off at 2.2 s; lands about 17 m away; arcs up to 2.4 m; ends on the ground; stopped by a wall; kills the three zombies inside 7.5 m but not one at 9 m; throws them outwards. All pass.
 - **Firing into a horde:** each weapon uses its own ammo and each kill pays £10; two laser shots killed four zombies in a line.
 
 ![The laser burning through a queue](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/laser-firing.png)
 
+## Shots stop at buildings
+
+Every bullet, pellet and laser beam is cut short at the first wall, and the impact spark lands on the wall. `ChunkManager.rayBlock(o, d, range)` returns how far a ray gets before it enters a collider (or `range` if nothing's in the way):
+
+```js
+for (const c of ch.colliders) {
+  let ta = (c.x0 - o.x) * ix, tb = (c.x1 - o.x) * ix;
+  if (ta > tb) { const t = ta; ta = tb; tb = t; }
+  let tc = (c.z0 - o.z) * iz, td = (c.z1 - o.z) * iz;
+  if (tc > td) { const t = tc; tc = td; td = t; }
+  if (Math.max(ta, tc) < 0 && Math.min(tb, td) > 0) continue;   // starts inside this box: ignore it
+  const tin = Math.max(ta, tc, 0), tout = Math.min(tb, td);
+  if (tin > tout || tin >= best) continue;
+  // height where the ray is inside the box: entering and leaving
+  const yin = o.y + d.y * tin, yout = o.y + d.y * tout;
+  if (Math.min(yin, yout) > c.top) continue;                       // over it
+  if (c.bottom !== undefined && Math.max(yin, yout) < c.bottom) continue;   // under it
+  best = tin;
+}
+```
+
+This is the **slab method**. A box is the overlap of an x band and a z band. The ray is inside the x band between `ta` and `tb` and inside the z band between `tc` and `td`, so it's inside the box from the later entry (`tin`) to the earlier exit (`tout`); if those cross, it misses. Then the height check: a shot that passes over a wall, or under a bridge railing, isn't stopped. Only the chunks under the ray's path are searched (at most a 3×3 patch for a 140m laser), so it's cheap enough to run for every pellet.
+
+The weapons pass the result on as the range:
+
+```js
+const reach = chunks.rayBlock(_o, _p, w.range);       // shots stop at buildings
+const hit = zombies.rayHit(_o, _p, reach);
+```
+
+**Aim assists need a clear view too.** Auto and assisted aim on foot, and the car's turret, drop a target if a building is between you and its chest:
+
+```js
+// Is there a clear line from `from` to a zombie's chest? (auto/assisted aim
+// and the car's turret mustn't lock on to zombies behind buildings)
+function canSee(from, z) {
+  _los.set(z.x - from.x, z.y + 1.2 - from.y, z.z - from.z);
+  const dist = _los.length();
+  _los.divideScalar(dist || 1);
+  return chunks.rayBlock(from, _los, dist) >= dist - 0.3;
+}
+```
+
+Grenades already bounced off walls (`chunks.blocked`) and the blast doesn't check walls: a grenade thrown round a corner still gets everyone round it.
+
+## Saving your kit
+
+The world is never saved; it's rebuilt from the seed. Your kit is:
+
+```js
+export function inventoryToSave(inv) {
+  return { v: 1, cash: inv.cash, owned: [...inv.owned], ammo: { ...inv.ammo }, current: inv.current };
+}
+```
+
+It goes into `localStorage` (`zrt-save`) when you leave a shop, every 15 seconds, and when the tab is hidden or closed (`pagehide`, `visibilitychange`). `inventoryFromSave()` checks everything on the way back in, so an old, damaged or hand-edited save can't break the game: an unknown version gives a fresh kit, unknown weapons and ammo are dropped, negative or non-numeric numbers become 0, and a "current" weapon you don't own falls back to one you do.
+
+| | What happens to the save |
+|---|---|
+| Leave a shop, every 15 s, close the tab | Saved |
+| Resurrect | Kept (you also get a pistol and 24 rounds if you sold yours) |
+| Restart (game over) | Wiped: a fresh start |
+| Forget (start screen) | Wiped |
+
+The start screen shows the saved kit ("SAVED KIT £555 · Pistol, Laser rifle") with **Forget**.
+
+TRAP: wiping the save and reloading fires `pagehide`, which would save the kit straight back. `wipeSave()` sets a `wiping` flag that `saveGame()` checks.
+
 ## Not done yet
 
-- **Cash and weapons aren't saved**: a reload starts you with £100 and a pistol.
-- **Bullets, beams and pellets go through buildings.**
 - **No car upgrades** in the shop (turret ammo, armour).
+- **Buildings are solid**: no going inside.
 
 ## Related
 

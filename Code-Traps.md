@@ -63,10 +63,15 @@ A wall's `along` direction (from `boxFaces`) runs to the **left** of someone sta
 
 `main.js` declares `let chunks = null, zombies = null;` and creates them further down. Anything that sets a property on them (`zombies.onKill = ...`) has to come after they're created, or the game throws before the first frame.
 
-## 14. Known gaps (not bugs yet, but they will be)
+## 14. Saving during a wipe
+
+Wiping the save and reloading the page fires `pagehide`, and the page-hide handler saves. Without the `wiping` flag, Forget and Restart would save your kit straight back the instant they deleted it.
+
+## 15. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 
+- **Grenade blasts ignore walls**, by choice: a grenade round a corner still gets everyone round it.
 - **Zombies only check their own chunk's colliders** (`ChunkManager.blocked`), so they can walk through a wreck or prop that pokes over a chunk edge.
 - **Street lamps have no colliders**, so you drive through them.
 - **Town streets dead-end at rivers**: only highways get bridges, by design for now.

@@ -269,7 +269,6 @@ PASS jumping clears a 0.5m wall (z=9.55)
 
 ## Known gaps
 
-- **Bullets go through buildings.** The shot isn't checked against colliders, the same as the car's turret.
 - **Buildings are solid**, so there's nothing to go inside.
 
 ## Related

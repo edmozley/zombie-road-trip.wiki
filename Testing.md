@@ -98,6 +98,15 @@ Delete `tools/` when you're done.
 
 Headless Chrome runs too few frames for a held trigger to fire much. `zrt.fireOnce()` fires one shot of the current weapon immediately, so a wrapper page can set the inventory, fire each weapon into a `?horde=40`, and write the ammo, kills and cash into its own page. The shop was tested the same way, by opening it with `zrt.openShop()` and clicking its real buttons.
 
+### Timers outrun frames (and dump-dom draws none)
+
+Two lessons from testing shots against walls in the real game:
+
+- **With `--screenshot`, timers race ahead of drawing.** SwiftShader is slow, so "wait 2.5 seconds" in a test page can pass with only a frame or two drawn. The camera hadn't even turned round yet. Waiting for frames (`requestAnimationFrame` in the game's window) is better, but the headless browser can still stall.
+- **With `--dump-dom`, the game draws no frames at all.** Anything that depends on the game loop (the camera following you) never happens.
+
+What works: **don't depend on frames.** Set up the state yourself (place the player, point `zrt.camera` where the shoulder camera would be, aimed at the target the way a player would aim), call `zrt.fireOnce()`, and read the result at once. And always include a **control**: the wall test fired the same shot once through a building (0 kills) and once in the open (4 kills). The first version "passed" the wall test while the camera was pointing the wrong way entirely, and only the failing control showed it.
+
 ## Testing from the console
 
 In a normal browser, `window.zrt` exposes `world`, `chunks`, `car`, `zombies`, `scene`, `camera` and `renderer`:

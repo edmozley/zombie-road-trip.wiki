@@ -197,6 +197,8 @@ collidersNear(x, z, r, out = []) {
 - **The 8m margin.** Abandoned cars on the road can poke over the edge of the chunk that owns them, so the query also looks into neighbouring chunks.
 - **The reused `out` array.** The car passes in the same array every frame, so there's no garbage for the collector.
 
+`rayBlock(o, d, range)` answers "how far does this shot get before a wall?" using the same colliders; see [Weapons and gun shops](Weapons-And-Gun-Shops#shots-stop-at-buildings).
+
 `blocked(x, z)` is a cheaper point test for zombies. It only checks the zombie's own chunk; see [Code traps](Code-Traps).
 
 ## Related
