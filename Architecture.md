@@ -85,9 +85,12 @@ function frame() {
     if (started && !riding && !flights.flight && !golf.on) shoot(dt);
     // up in the air, the zombies are left behind (they'd only spawn and vanish under you)
     const highJet = (!onFoot && car.spec.jet && car.altitude > 300) || !!seat;      // (in the stands, nothing bites)
-    if ((!flights.flight || flights.flight.pose.agl < 300) && !highJet) zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
+    if ((!flights.flight || flights.flight.pose.agl < 300) && !highJet) {
+      zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
+      if (started) humans.update(dt, { x: who.pos.x, z: who.pos.z, vehicle: car, driving: !onFoot, zombies });
+    }
     fx.update(dt, time, who, target, viewDist(), (f) => {
-      player.draw(f); zombies.drawNear(f); grenades.draw(f); dragon.draw(f); turrets.draw(f); events.draw(f, time);
+      player.draw(f); zombies.drawNear(f); humans.draw(f, time); grenades.draw(f); dragon.draw(f); turrets.draw(f); events.draw(f, time);
       if (flights.flight) flights.flight.draw(f, time);
       ...   // and the trains near you
     });
@@ -134,7 +137,7 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { animals, events, shows, flights, far, autoland: () => autoland, toggleAutoland, golf, CLUBS, satnav, teleportTo, begin, seat: () => seat, takeSeat, setZombieMode,
+window.zrt = { humans, animals, events, shows, flights, far, autoland: () => autoland, toggleAutoland, golf, CLUBS, satnav, teleportTo, begin, seat: () => seat, takeSeat, setZombieMode,
   // testing: fly from the airport nearest you to its destination i (on the house)
   fly: (i = 0) => { ... },
   flightCam: (m) => { flightCam = m; },

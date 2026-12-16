@@ -28,6 +28,7 @@
 - [Flights](Flights)
 - [Golf](Golf)
 - [Getting around](Getting-Around)
+- [People](People)
 - [Fast jets and the far view](Fast-Jets)
 - [Railways](Railways)
 - [On foot](On-Foot)

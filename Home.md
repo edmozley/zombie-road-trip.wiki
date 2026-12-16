@@ -30,6 +30,7 @@ The game is simple: drive, shoot zombies, find petrol. The code that builds the 
 | [Railways](Railways) | High-speed lines on viaducts beside the highways: why not over them, the clear strip, the height profile (three attempts), stations, solid trains to a timetable |
 | [Amphitheatres](Amphitheatres) | Robot pits and national arenas: robots v zombies shows for the crowds |
 | [Fast jets and the far view](Fast-Jets) | Flying a fighter (throttle, roll, stall, touchdown), autoland, the coarse land seen from high up |
+| [People](People) | Survivors in the towns: pottering, armed, in distress (help them for a reward); the ghost town fix |
 | [Getting around](Getting-Around) | The start screen's choices, the sat nav (100 km search, the big arrow, safe teleports), a seat at the robots, the zombie setting |
 | [Golf](Golf) | Golf courses (9 holes, level greens on rolling land) and the game: clubs, the hold-and-click swing, hook and slice, the ball's physics, a forgiving set of rules |
 | [Flights](Flights) | Departures boards, planning a trip gate to gate (speed passes, heights, bank), the airliner, its cameras, the cloud deck |
