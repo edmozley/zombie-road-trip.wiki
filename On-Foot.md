@@ -100,31 +100,105 @@ The middle line is the important one. The car is *meant* to fly off crests. A pe
 
 ### The figure
 
-![The player figure from a low angle](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/player-figure.png)
+| | |
+| --- | --- |
+| ![From behind](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/figure-back.png) | ![From the front](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/figure-front.png) |
+| What you see most: pack, bedroll, belt pouches, the goggle strap | The face, goggles pushed up, zip, chest pockets, buckle, knee pads, gloves on the gun |
+| ![Running](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/figure-run.png) | ![From the side](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/figure-side.png) |
+| Sprinting: the body leans in, the thigh pocket and boots read | Standing, aiming |
 
-The first version was built like a zombie: boxes for the body and head, single lines for the limbs. That reads fine at a distance, but up close (and the player is always up close) it was a box on two sticks. What fixed it:
+It has been rebuilt three times:
 
-- **Limbs are tubes.** `limb(a, b, r, c)` draws a narrow square tube between two points: four edges and a square at each end. It works out a side vector at right angles to the limb, so a tube follows the limb at any angle.
-- **Different colours for different parts:** cyan jacket, blue trousers, grey boots, orange backpack. The weapon in your hands is drawn from its own model (see [Weapons and gun shops](Weapons-And-Gun-Shops)). One colour all over reads as a blob of lines.
-- **Boots point forward**, so you can tell which way someone's facing even when you can't see the face.
-- **A backpack.** You mostly see the player from behind, and it gives the back view something to read.
-- **The torso tapers:** hips narrower than shoulders. A plain box reads as a robot.
+1. **Boxes and lines, like a zombie.** That was fine at a distance, but the player is always up close, and it was a box on two sticks.
+2. **Square tubes for the limbs,** with a colour per part. That came to about 150 lines and read as a person, but a wireframe one: everything showed through everything.
+3. **Now (Ed, 16 Dec: "significantly increase geometry without hammering compute"):** a low-poly body with solid faces, in [`src/figure.js`](https://github.com/edmozley/zombie-road-trip/blob/main/src/figure.js).
 
-```js
-// A limb is a narrow square tube from a to b: four edges plus a square at
-// each end. Single lines read as sticks close up; tubes read as arms/legs.
-const limb = (a, b, r, c) => { ... };
-```
-
-The whole figure is about 150 lines, all written into the FX buffer, so it costs no draw calls. The torso detail that makes the back view read as a person:
+**How it stays cheap: build once, move every frame.** Every body part is built once, when the game loads, as a template: its points, triangles and outline edges in its own frame. Each frame the parts are only placed. Each limb goes on its bone (thigh from hip to knee, forearm from elbow to wrist), and the rigid parts go on the body. They're written into the FX buffer, the same as before, so there's still no draw call of its own.
 
 ```js
-// torso: hips narrower than shoulders, so the outline reads as a person
-// from behind (a plain box reads as a robot)
-const hw = 0.17, sw2 = 0.26, td = 0.11, shY = hip + 0.56;
+// The figure you play, in detail - without costing anything.
+//
+// Every body part is built ONCE, when the game loads, as a template: points,
+// triangles and outline edges in the part's own frame. Each frame the parts
+// are only MOVED - each placed on its bone (thigh from hip to knee, forearm
+// from elbow to wrist...) or on the body - and written into the FX buffer:
+// about 900 triangles and 700 lines, a few thousand vertex sums, no draw
+// calls of its own. (The old figure was 150 lines.)
+//
+// Rules for how it reads (you see it from 3 m behind your shoulder, mostly
+// from behind):
+//  - solid black faces, like the vehicles, so it's a body, not a bundle of
+//    sticks, and things behind it are hidden
+//  - outlines only where a real seam or edge would be: hems, cuffs, the belt,
+//    pockets, the zip, straps, laces - not every polygon edge, or it's noise
+//  - colour by part (jacket, face, trousers, boots, backpack...), as before
+//  - the silhouette that says "person": shoulders wider than hips, a waist,
 ```
 
-and arms with elbows, from the shoulders to the gun. The gun tilts with the aim pitch and kicks back on each shot (`recoil`). It's drawn with `fx.seg()` through the `extra` hook on `fx.update()`, so being on foot adds no draw calls.
+**Measured:**
+
+| | The old figure | The new figure |
+| --- | --- | --- |
+| Lines | about 150 | 686 |
+| Solid triangles | none | 1,140 |
+| Time to pose it and write it out | | 0.066 ms a frame (on the test machine, which renders in software) |
+| Draw calls | none of its own | none of its own |
+
+The FX buffer limits went up to match (48,000 line and 30,000 face vertices). Only the part in use is uploaded each frame, so the extra room costs nothing.
+
+**Limbs are templates along y from 0 to 1, with real radii.** The bone's vector is used as the frame's Y axis, so the same thigh fits a straight leg or a bent one. The frame's front faces forward (for legs) or up (for arms, which point forwards). `side` mirrors the left leg, so its cargo pocket is on the outside too:
+
+```js
+// a frame along a bone from a to b: Y runs the bone's length, Z faces the way
+// `ref` says (forward for legs, up for arms - whichever isn't along the bone),
+// X = the side (times `side`, so a left leg's pocket is on its outside too)
+function boneFrame(a, b, side = 1) {
+  const Y = sub(b, a), u = norm(Y);
+  let ref = [0, 0, 1];
+  if (Math.abs(dot(u, ref)) > 0.8) ref = [0, 1, 0];
+  const Z = norm(sub(ref, u.map((c) => c * dot(ref, u))));
+  const X = cross(u, Z).map((c) => c * side);
+  return { O: a, X, Y, Z };
+}
+```
+
+```js
+// Write one part, placed in frame F (body-local), through `tf` (body-local ->
+// world: the heading, and the lying-down pose when you're dead), into the FX buffer
+const _w = [];
+function put(f, part, F, tf) {
+  const { O, X, Y, Z } = F, p = part.p;
+  for (let i = 0; i < p.length; i++) {
+    const [x, y, z] = p[i];
+    _w[i] = tf(O[0] + X[0] * x + Y[0] * y + Z[0] * z, O[1] + X[1] * x + Y[1] * y + Z[1] * z, O[2] + X[2] * x + Y[2] * y + Z[2] * z);
+  }
+  const t = part.t;
+  for (let i = 0; i < t.length; i += 3) f.tri(_w[t[i]], _w[t[i + 1]], _w[t[i + 2]]);
+  const l = part.l;
+  for (let i = 0; i < l.length; i += 3) { const a = _w[l[i]], b = _w[l[i + 1]]; f.seg(a[0], a[1], a[2], b[0], b[1], b[2], l[i + 2]); }
+```
+
+**The joints still come from `player.js`:** the walk cycle (legs swinging by `phase`), the aim (the gun at chest height, tilted with the pitch, kicked back by recoil) and the dead pose (`tf` lays everything on its back). The new parts are the lean when you run (0.16 rad sprinting, 0.06 walking) and the head tipping with your aim:
+
+```js
+    // the body leans into a run; the head tips with your aim
+    const lean = moving ? (this.speed > WALK + 0.5 ? 0.16 : 0.06) : 0;
+    drawFigure(fx, { hip: [0, hip, 0], left: legs[1], right: legs[0], armL: arms[0], armR: arms[1] }, tf, lean, this.pitch * 0.5);
+```
+
+**What's in it:**
+
+- **Head:** a rounded, slightly long head on a neck, with eyes, a nose, a mouth and ears, and goggles pushed up on an orange strap.
+- **Torso:** a 12-sided loft from the hips to the shoulders, wider at the chest, with a waist. It has a turned-up collar, a zip, chest pockets with flaps, and side and back seams.
+- **Belt:** grey, with a yellow buckle and three pouches.
+- **Legs:** cargo trousers with a thigh pocket, knee pads and turned-up cuffs.
+- **Boots:** a sole, toe box, toe cap and three laces.
+- **Arms:** sleeves with shoulder pads and double cuffs, and gloves with fingers and a thumb.
+- **Backpack:** a flap, a front pocket and side pockets, a green bedroll across the top, and straps over the shoulders with a chest strap.
+
+**Outlines only where a real seam or edge would be:** hems, cuffs, the belt, pockets, the zip, straps and laces, not every polygon edge. The faces are solid black, so with every edge outlined it would be noise.
+
+The weapon is still drawn from its model in `weapons.js` (see [Weapons and gun shops](Weapons-And-Gun-Shops)), held in the hands and tilted with the aim. It's drawn 30% over real size, or it would be a few thin lines from over the shoulder.
 
 ## The shoulder camera
 
