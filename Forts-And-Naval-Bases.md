@@ -187,6 +187,42 @@ function submarine(items, P, L, R, u, v0, v1) {
 
 The hull above water is five lines per section from a spindle profile, with a floor collider along it, so you can walk the casing from the pier.
 
+### The cranes
+
+The first cranes stood on single lines and looked like they'd fold under a container. They're now built like the real thing, from solid beams (`GeoBuilder.beam`, see [Chunks and streaming](Chunks-And-Streaming#shape-helpers)):
+
+```js
+// A ship-to-shore container crane, built to look like it holds its load.
+// Rules (a real one's shape):
+//  - two rails along the quay (v -14 landside, v -2 waterside); on each rail
+//    two legs 16 m apart joined at the foot by a sill beam on wheeled bogies,
+//    so lorries drive along the quay between the rails, under the portal
+//  - legs are box sections, 2 m square at the foot tapering to 1.4 m, with
+//    stiffening bands, X-braced in the plane of their rail
+//  - heavy box girders across the tops of the legs; an A-frame above, with
+//    stays down to the boom; the boom is a trussed girder reaching 58 m out
+//    over the water and 32 m back (the back reach carries the machinery house)
+//  - the trolley runs under the boom with the driver's cab (lit) below it,
+//    hoist ropes down to the spreader and a container on it
+function stsCrane(add, P, R, u) {
+```
+
+The legs taper from 2 m to 1.4 m square, with a stiffening band every 5 m:
+
+```js
+for (const [du, dv] of legs) {
+  b.beam(P(u + du, dv, Y + 1.5), P(u + du, dv, top), 2.0, K, 1.4);
+  for (let y = Y + 5; y < top - 1; y += 5) {
+    const w = 2.0 - (y - Y - 1.5) / (top - Y - 1.5) * 0.6 + 0.25;
+    b.beam(P(u + du, dv, y), P(u + du, dv, y + 0.35), w, K);                      // stiffening bands
+```
+
+| | |
+|---|---|
+| ![A container crane at the naval base](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/navy-crane.png) | ![A town harbour's portal jib crane](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/harbour-crane.png) |
+
+The town harbours' cranes (in `seaside.js`) got the same treatment: four splayed box-section legs on concrete footings, X-braced on every side, a turntable, the cab with a counterweight, and a lattice jib.
+
 ## Building it per chunk
 
 Everything is a list of items, each anchored where it stands. A chunk draws the items anchored in it, but registers the colliders of every item that crosses it, so a 300 m deck is found from wherever you stand on it (`collidersNear` only looks about 8 m round you):

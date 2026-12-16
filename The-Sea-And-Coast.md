@@ -9,7 +9,7 @@ The world is a set of continents in the sea - each one a country - with beaches,
 | ![A beach](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/beach.png) | ![Out at sea in a speedboat](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/open-sea.png) |
 | A beach: sand rising gently out of the sea | Out on the open sea, the next country ~10 minutes away |
 | ![A harbour](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/harbour.png) | ![A seafront](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/seafront.png) |
-| A harbour: breakwaters, lighthouse, piers, crane | A seafront: hotels behind the promenade |
+| A harbour: breakwaters, lighthouse, piers, crane (rebuilt on chunky braced legs, see [Forts and naval bases](Forts-And-Naval-Bases#the-cranes)) | A seafront: hotels behind the promenade |
 | ![A viewpoint](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/viewpoint.png) | |
 | A clifftop viewpoint | |
 

@@ -48,6 +48,25 @@ Each triangle vertex carries four surface weights (`surf`) and a concrete weight
 
 ### Shape helpers
 
+`beam(a, c, w0, col, w1)` (added for the cranes) is a solid square tube between any two points, `w0` thick at `a` and `w1` at `c`, so legs can taper and struts can run at any angle:
+
+```js
+// A solid beam (square tube) from point a to point c, w0 thick at a and w1
+// at c (tapered legs, girders, struts). Works at any angle: the tube's
+// sides are found from its direction, and a vertical beam faces x and z.
+beam(a, c, w0, col, w1 = w0, faces = true) {
+  const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2], L = Math.hypot(dx, dy, dz) || 1;
+  const d = [dx / L, dy / L, dz / L];
+  // side = d x up (or x if the beam is vertical), up2 = side x d
+  let sx = -d[2], sy = 0, sz = d[0];
+  let sl = Math.hypot(sx, sz);
+  if (sl < 1e-3) { sx = 1; sz = 0; sl = 1; }
+  sx /= sl; sz /= sl;
+  const ux = sy * d[2] - sz * d[1], uy = sz * d[0] - sx * d[2], uz = sx * d[1] - sy * d[0];
+  const ring = (p, w) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [p[0] + (sx * i + ux * j) * w / 2, p[1] + (sy * i + uy * j) * w / 2, p[2] + (sz * i + uz * j) * w / 2]);
+  const r0 = ring(a, w0), r1 = ring(c, w1);
+```
+
 `box`, `prism` (any convex footprint, with optional window mullions), `gable` (pitched roofs), `cone` (trees), `ring` and `rect` cover almost everything. The 2D footprint helpers (`rectPoly`, `circlePoly`, `chamferPoly`, `orientedRect`) produce footprints for `prism`. A round skyscraper is just `prism(circlePoly(...), y0, y1, col)`.
 
 ## Building a chunk
