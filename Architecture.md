@@ -31,7 +31,7 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `rail.js` | ~330 | Railways: the network, the track's height profile, viaduct and stations, trains to a timetable. See [Railways](Railways) |
 | `dragon.js` | ~330 | The dragon: when it comes, the hunt, fire, being shot down, its wireframe. See [The dragon](The-Dragon) |
 | `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
-| `mansion.js` | ~420 | The estate's house: wall-frame facades, roofs, the dome, the portico, and the lamps, statues and balustrades round it. See [Estates and farms](Estates-And-Farms#the-house-mansionjs) |
+| `mansion.js` | ~480 | The estate's house: wall-frame facades, roofs, the dome, the portico, and the lamps, statues and balustrades round it. See [Estates and farms](Estates-And-Farms#the-house-mansionjs) |
 | `animals.js` | ~200 | Farm animals: pens listed by chunks, herds kept alive near you, drawn into the FX buffer. See [Estates and farms](Estates-And-Farms#animals-animalsjs) |
 | `fx.js` | ~240 | Pickups, tracers and laser beams, target marker, spinners, the navigation beacon |
 | `hud.js` | ~360 | DOM HUD (including cash, the weapon in your hands, altitude when flying), minimap (with parked vehicles) and the NEARBY panel (gun shops, your parked vehicle) |
