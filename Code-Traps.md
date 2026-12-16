@@ -170,4 +170,7 @@ A visit starts on the highway in the vehicle you were last in. A boat, a fighter
 - **The far view draws only what's there** (16 Dec): no lattice of plain grid lines - from an airliner that was all you saw between towns and across the sea. Its slots are sized from measured use (bigger ones crashed a GPU process), its colours are four bytes (never three: Windows' GPUs convert those), and what stands up has its own, bigger hole so it can't poke up beside the real buildings.
 - **A local `far` shadowed the far view in `applyQuality`** (it was the fog distance): it's `fogFar` now. Name locals so they can't hide a module-level object.
 - See [Flights](Flights) and [Fast jets](Fast-Jets).
+- **Traffic gives way to whoever is nearest the middle of the junction** (16 Dec), never "to the right": four cars at a crossroads would each wait for the next forever. Any fixed tie-break order will do.
+- **Overhead airliners are drawn nearer than they are,** scaled down to match, in their own buffers with fog off: at street level the fog and the camera's far plane are both under 1 km and would hide them.
+- **Driveway cars use their own hash** (`rand2(..., 63/64)`), never the block's rng: drawing from it would move every later house. See [Traffic and the sky](Traffic-And-The-Sky).
 
