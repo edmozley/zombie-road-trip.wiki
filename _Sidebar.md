@@ -18,6 +18,7 @@
 - [Vehicles and helicopters](Vehicles-And-Helicopters)
 - [The dragon](The-Dragon)
 - [Compounds and missions](Compounds-And-Missions)
+- [Railways](Railways)
 - [On foot](On-Foot)
 - [Weapons and gun shops](Weapons-And-Gun-Shops)
 - [Zombies and effects](Zombies-And-Effects)

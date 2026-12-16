@@ -26,6 +26,7 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `shop.js` | ~270 | The gun shop page and its own turntable renderer |
 | `compounds.js` | ~270 | Walled compounds and food depots built into chunks, and the compounds' turrets. See [Compounds and missions](Compounds-And-Missions) |
 | `missions.js` | ~230 | The job board and jobs: food runs, passengers, rescues |
+| `rail.js` | ~330 | Railways: the network, the track's height profile, viaduct and stations, trains to a timetable. See [Railways](Railways) |
 | `dragon.js` | ~330 | The dragon: when it comes, the hunt, fire, being shot down, its wireframe. See [The dragon](The-Dragon) |
 | `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
 | `fx.js` | ~240 | Pickups, tracers and laser beams, target marker, spinners, the navigation beacon |
@@ -63,13 +64,17 @@ function frame() {
     time += dt;
     readInput();
     car.update(dt, onFoot ? parked : input);
-    if (onFoot) player.update(dt, footInput);
+    if (riding) ride(dt);
+    else if (onFoot) player.update(dt, footInput);
     // petrol station: stop under the canopy to refuel + patch up
     ...
     for (const p of fx.collect(car)) { ... }
-    if (started) shoot(dt);
+    if (started && !riding) shoot(dt);
     zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
-    fx.update(dt, time, who, target, viewDist(), (f) => { player.draw(f); grenades.draw(f); dragon.draw(f); turrets.draw(f); });
+    fx.update(dt, time, who, target, viewDist(), (f) => {
+      player.draw(f); grenades.draw(f); dragon.draw(f); turrets.draw(f);
+      ...   // and the trains near you
+    });
     updateCamera(dt);
   }
   const focus = onFoot ? player : car;
