@@ -45,7 +45,7 @@ capitalOf(c) {
   for (const [, st] of cities) {
     if (this.countryAt(st.x, st.z) !== c) continue;
     const site = this.govSite(st, c);
-    if (site) { c._capital = { s: st, site }; break; }
+    if (site) { c._capital = { s: st, site, arena: this.govSite(st, c, { type: 'amphi', L: 230, D: 200, avoid: site }) }; break; }
   }
   return c._capital;
 }

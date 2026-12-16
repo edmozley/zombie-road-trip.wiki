@@ -24,6 +24,7 @@
 - [The dragon](The-Dragon)
 - [Compounds and missions](Compounds-And-Missions)
 - [Racing and the derby](Racing-And-Derby)
+- [Amphitheatres](Amphitheatres)
 - [Railways](Railways)
 - [On foot](On-Foot)
 - [Weapons and gun shops](Weapons-And-Gun-Shops)

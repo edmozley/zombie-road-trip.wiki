@@ -55,8 +55,8 @@ placeForBlock(bx, bz) {
       // named after their part of town, so two in one city don't clash (south is +z, east +x)
       const ang = Math.atan2(mx - s.x, mz - s.z), far = Math.hypot(mx - s.x, mz - s.z) > s.radius * 0.3;
       const part = !far ? 'Central' : ['South', 'East', 'North', 'West'][Math.round(((ang / (Math.PI / 2)) % 4 + 4) % 4) % 4];
-      const name = type === 'compound' ? `${part} ${s.name} ${COMPOUND_NAMES[Math.floor(k * COMPOUND_NAMES.length)]}` : `${part} ${s.name} Food Depot`;
-      p = { id: (type === 'compound' ? 'c' : 'd') + key, type, bx, bz, x: mx, z: mz, name, town: s.name };
+      const name = type === 'compound' ? `${part} ${s.name} ${COMPOUND_NAMES[Math.floor(k * COMPOUND_NAMES.length)]}` : type === 'pit' ? `${part} ${s.name} Robot Pit` : `${part} ${s.name} Food Depot`;
+      p = { id: ({ compound: 'c', depot: 'd', pit: 'p' })[type] + key, type, bx, bz, x: mx, z: mz, name, town: s.name };
     }
   }
   this.places.set(key, p);
@@ -99,7 +99,7 @@ if (place) {
   const streets = sides.filter(([, c]) => c < 9);
   const pick = (streets.length ? streets : sides.length ? sides : [['n', 0]]);
   const front = pick[Math.floor(rand2(bx, bz, world.seed, 73) * pick.length)][0];
-  (place.type === 'compound' ? buildCompound : buildDepot)(world, b, out, place, lx0, lz0, lx1, lz1, front);
+  ({ compound: buildCompound, depot: buildDepot, pit: buildPit })[place.type](world, b, out, place, lx0, lz0, lx1, lz1, front);
   return;
 }
 ```

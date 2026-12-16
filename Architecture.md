@@ -31,6 +31,8 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `rail.js` | ~330 | Railways: the network, the track's height profile, viaduct and stations, trains to a timetable. See [Railways](Railways) |
 | `dragon.js` | ~330 | The dragon: when it comes, the hunt, fire, being shot down, its wireframe. See [The dragon](The-Dragon) |
 | `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
+| `amphi.js` | ~250 | Robot pits and national arenas. See [Amphitheatres](Amphitheatres) |
+| `shows.js` | ~250 | The robots v zombies shows |
 | `arena.js` | ~260 | Racetrack and derby stadium layouts. See [Racing and the derby](Racing-And-Derby) |
 | `events.js` | ~290 | The races and derbies: AI, progress, prizes |
 | `capitol.js` | ~880 | Government districts and their six architectures. See [Government districts](Government-Districts) |
@@ -119,7 +121,7 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { animals, events, saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { nearShop = s; openShop(); },
+window.zrt = { animals, events, shows, saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { nearShop = s; openShop(); },
   fleet, toggleVehicle, vehicleNearby, input, grenades, TAKEN, dragon, missions, turrets, compoundAt, openBoard, setFoot: (v) => { ... },
   ...
   settle: () => { ... },
