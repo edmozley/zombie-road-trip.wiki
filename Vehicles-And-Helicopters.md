@@ -49,7 +49,7 @@ Wheels, the turret and the rotor are rebuilt as separate moving parts from the s
 ```js
 // tanks turn on the spot (tracks), crawl, and shrug off almost anything
 tank: {
-  name: 'Tank', col: 0x9acd32, radius: 2.4, wheelbase: 4, accel: 7, top: 18, grip: 12, steer: 0, armour: 6, tracks: true,
+  name: 'Tank', cargo: 0, seats: 0, col: 0x9acd32, radius: 2.4, wheelbase: 4, accel: 7, top: 18, grip: 12, steer: 0, armour: 6, tracks: true,
   burn: 2, gun: 'cannon', ammo: 20, turret: [0, 1.7, -0.2], cam: 1.3, size: [-2.0, -3.9, 2.0, 3.9], height: 2.7,
   wheels: [-2.6, -1.3, 0, 1.3, 2.6].flatMap((z) => [[-1.7, z, 0.38, 0.3, 0], [1.7, z, 0.38, 0.3, 0]]),
 },

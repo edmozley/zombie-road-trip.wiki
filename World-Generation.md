@@ -176,6 +176,10 @@ height(x, z) {
 
 Where a highway crosses a river, the bridge deck is higher than the riverbed, so `max()` puts you on the bridge. The terrain mesh uses `ground()` (it must dip under the bridge), and everything that moves uses `height()`.
 
+## Compounds and depots: per-block rules
+
+`placeForBlock(bx, bz)` decides whether a 50 m block is a survivors' compound (town density, about one block in 60) or a food depot (the suburbs, about one in 50) - never on a highway, by the river or in a site's grounds. It's here, as pure rules, so the job board can find places kilometres away without building their chunks (`placesNear`). See [Compounds and missions](Compounds-And-Missions).
+
 ## describe(): the place name in the HUD
 
 ```js

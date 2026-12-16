@@ -87,7 +87,15 @@ The cameras glide towards where they should be. That's fine frame to frame, but 
 
 Helicopters land on roofs (`floorAt`). Their collision check used to skip a box only when `pos.y > c.top` - and a helicopter sitting *exactly* on the roof isn't above it, so every frame it was pushed out sideways off the edge. The check is `pos.y > c.top - 0.05` now. Anything else that stands on roofs needs the same allowance (the player's uses `c.top - 0.3`).
 
-## 20. Known gaps (not bugs yet, but they will be)
+## 20. Compounds are solid to zombies, not to grenades
+
+A compound's whole walled area is "blocked" - but only when zombies ask (`blocked(x, z, true)`). Make it blocked for everyone and a grenade thrown or a shell fired inside a compound bounces off thin air. Any new caller of `blocked` should decide which it is.
+
+## 21. Not every kill is yours
+
+`zombies.hit()` pays you and counts towards your score. The compound turrets pass `yours = false`; anything else that kills zombies on the world's behalf (not yours) must do the same, or parking next to a compound becomes a money farm.
+
+## 22. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 

@@ -79,7 +79,7 @@ spawn(px, pz, viewDist) {
     const site = this.world.siteAt(x, z);
     const atSite = site && site.type !== 'wind' && this.world.siteOutside(site, x, z) === 0;
     if (Math.random() > 0.15 + d * 1.6 + (atSite ? 0.5 : 0)) continue;
-    if (this.chunks.blocked(x, z) || this.world.wet(x, z, 2)) continue;
+    if (this.chunks.blocked(x, z, true) || this.world.wet(x, z, 2)) continue;
     this.add(x, z, Math.random() * 6.28);
     return;
   }
@@ -113,9 +113,9 @@ else if (z.state === 'chase' && dist > sense * 1.5) z.state = 'wander';
 Movement slides along walls:
 
 ```js
-if (!this.chunks.blocked(tx, tz)) { z.x = tx; z.z = tz; }
-else if (!this.chunks.blocked(tx, z.z)) z.x = tx;
-else if (!this.chunks.blocked(z.x, tz)) z.z = tz;
+if (!this.chunks.blocked(tx, tz, true)) { z.x = tx; z.z = tz; }
+else if (!this.chunks.blocked(tx, z.z, true)) z.x = tx;
+else if (!this.chunks.blocked(z.x, tz, true)) z.z = tz;
 else z.yaw += 1.5;
 ```
 
@@ -155,6 +155,10 @@ spinner: { kind: 'rotor', x: x - 2.8, y: 0, z, r: 32, speed: 0.9 + Math.abs(x % 
 The speed is varied from the turbine's position, so the rotors in a farm don't turn in lockstep. Radar dishes (`kind: 'radar'`) and cooling-tower steam (`kind: 'steam'`) work the same way. Giving the turning rotor its own mesh per turbine would break the three-draw-call rule.
 
 **Collected pickups respawn after two minutes** (`RESPAWN_MS = 120000`), remembered by id. The ids come from block coordinates, so a pickup keeps its id when its chunk is unloaded and rebuilt.
+
+## Where zombies can't go
+
+Zombies move with `chunks.blocked(x, z, true)`: buildings, and also the whole walled area of a survivors' compound, gate included. Compound turrets shoot them with `hit(..., yours = false)`, so those kills don't pay you. See [Compounds and missions](Compounds-And-Missions).
 
 ## Related
 

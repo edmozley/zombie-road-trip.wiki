@@ -24,6 +24,8 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `player.js` | ~290 | On foot: walking, jumping, falls, the parachute, collisions, the inventory and the figure. See [On foot](On-Foot) |
 | `weapons.js` | ~310 | The five weapons, their models, prices and ammo; thrown grenades, tank shells and explosions. See [Weapons and gun shops](Weapons-And-Gun-Shops) |
 | `shop.js` | ~270 | The gun shop page and its own turntable renderer |
+| `compounds.js` | ~270 | Walled compounds and food depots built into chunks, and the compounds' turrets. See [Compounds and missions](Compounds-And-Missions) |
+| `missions.js` | ~230 | The job board and jobs: food runs, passengers, rescues |
 | `dragon.js` | ~330 | The dragon: when it comes, the hunt, fire, being shot down, its wireframe. See [The dragon](The-Dragon) |
 | `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
 | `fx.js` | ~240 | Pickups, tracers and laser beams, target marker, spinners, the navigation beacon |
@@ -57,7 +59,7 @@ From `frame()` in `main.js`, in order:
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!paused && !gameOver && !shop.open) {
+  if (!paused && !gameOver && !shop.open && !missions.open) {
     time += dt;
     readInput();
     car.update(dt, onFoot ? parked : input);
@@ -67,7 +69,7 @@ function frame() {
     for (const p of fx.collect(car)) { ... }
     if (started) shoot(dt);
     zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
-    fx.update(dt, time, who, target, viewDist(), (f) => { player.draw(f); grenades.draw(f); dragon.draw(f); });
+    fx.update(dt, time, who, target, viewDist(), (f) => { player.draw(f); grenades.draw(f); dragon.draw(f); turrets.draw(f); });
     updateCamera(dt);
   }
   const focus = onFoot ? player : car;
@@ -104,7 +106,7 @@ const QUALITY = {
 
 ```js
 window.zrt = { saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { ... },
-  fleet, toggleVehicle, vehicleNearby, input, grenades, TAKEN, dragon, setFoot: (v) => { ... },
+  fleet, toggleVehicle, vehicleNearby, input, grenades, TAKEN, dragon, missions, turrets, compoundAt, openBoard, setFoot: (v) => { ... },
   ...
   settle: () => { ... },
   ...

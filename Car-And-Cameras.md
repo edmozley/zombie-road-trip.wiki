@@ -14,7 +14,7 @@ Everything else - wheelbase, collision radius, acceleration, top speed, grip, ar
 
 ```js
 car: {
-  name: 'Car', col: 0xff8a00, radius: 1.9, wheelbase: 2.7, accel: 16, top: 48, grip: 7, steer: 0.55, armour: 1,
+  name: 'Car', cargo: 2, seats: 3, col: 0xff8a00, radius: 1.9, wheelbase: 2.7, accel: 16, top: 48, grip: 7, steer: 0.55, armour: 1,
   burn: 1, gun: 'mg', ammo: 120, turret: [0, 1.6, -0.4], cam: 1, size: [-1.05, -2.3, 1.05, 2.4], height: 1.6, cockpit: true,
   wheels: [[-1.05, 1.45, 0.42, 0.28, 1], [1.05, 1.45, 0.42, 0.28, 1], [-1.05, -1.45, 0.42, 0.28, 0], [1.05, -1.45, 0.42, 0.28, 0]],
 },

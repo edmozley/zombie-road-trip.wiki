@@ -56,7 +56,7 @@ Each triangle vertex carries four surface weights (`surf`) and a concrete weight
 export function buildChunk(world, cx, cz) {
   const x0 = cx * CHUNK, z0 = cz * CHUNK;
   const b = new GeoBuilder(x0, 0, z0);
-  const out = { colliders: [], stations: [], pickups: [], water: [], spinners: [], shops: [], vehicles: [] };
+  const out = { colliders: [], stations: [], pickups: [], water: [], spinners: [], shops: [], vehicles: [], compounds: [], depots: [] };
   // a chunk always lies inside one 800m highway cell, so it has at most one site
   const site = world.siteForCell(Math.floor(x0 / HIGHWAY), Math.floor(z0 / HIGHWAY));
 
@@ -225,7 +225,7 @@ for (const c of this.extra) {
 
 `rayBlock(o, d, range)` answers "how far does this shot get before a wall?" using the same colliders; see [Weapons and gun shops](Weapons-And-Gun-Shops#shots-stop-at-buildings).
 
-`blocked(x, z)` is a cheaper point test for zombies. It only checks the zombie's own chunk; see [Code traps](Code-Traps).
+`blocked(x, z, forZombies)` is a cheaper point test for zombies (and grenades and shells). It only checks the zombie's own chunk; see [Code traps](Code-Traps). With `forZombies` it also counts a compound's whole walled area as solid, so zombies can't walk in through the open gate ([Compounds and missions](Compounds-And-Missions#zombies-cant-get-in)).
 
 ## Related
 
