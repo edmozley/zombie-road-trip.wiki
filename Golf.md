@@ -122,7 +122,8 @@ export function golfGrade(world, s, x, z, h) {
 //  - wind is a breeze (under 9 mph); the rough costs 15% of a shot, a
 //    bunker 25% (none with the sand wedge)
 //  - the cup is 40 cm across (a real one is 11), and anything that stops
-//    within 1.2 m of it on the green is a gimme
+//    within half a metre of it on the green is a gimme (a tap-in: anything
+//    longer you putt yourself - 1.2 m took the putt away, Ed 16 Dec)
 //  - water: dropped on the far bank (the side nearer the pin - kinder than
 //    the real rule), one stroke added; out of bounds: dropped back in, one stroke
 //  - par + 5 and the ball's picked up: no shame in it
@@ -130,7 +131,7 @@ export function golfGrade(world, s, x, z, h) {
 ```
 
 ```js
-export const SWING = { back: 1.1, down: 1.5, sweet: 0.1, worst: 0.18, curve: 2.6, gimme: 1.2, cup: 0.2, cupSpeed: 3.2, over: 5 };
+export const SWING = { back: 1.1, down: 1.5, sweet: 0.1, worst: 0.18, curve: 2.6, gimme: 0.5, cup: 0.2, cupSpeed: 3.2, over: 5 };
 ```
 
 In order:
@@ -213,7 +214,8 @@ const LIE = {
 
 - **The right club every shot** (`bestClub`): the shortest one that reaches the pin, the putter on the green, the sand wedge in a bunker within 70 m. The wheel, `[` and `]`, or 1-8 change it.
 - **You start aimed at the pin.** A/D or the mouse turns you, at a quarter of the speed when putting.
-- **A gimme:** a ball that stops on the green within 1.2 m of the cup is holed.
+- **A gimme:** a ball that stops on the green within half a metre of the cup is holed (a tap-in). It was 1.2 m, but that took the putt away: Ed's ball stopped near the hole and the hole simply ended (16 Dec). Anything longer, you putt.
+- **On to the next hole:** holing out puts the result in big letters in the middle of the screen ("That's a gimme! Par. Lovely. +£50"). 3½ seconds later you're on the next hole's tee, ready to swing. After the 9th, the round's total. E walks you off at any time. The first version quietly handed your gun back after each hole, and left you to find the next tee.
 - **Water** drops you on the far bank: the side nearer the pin. The real rule is the near side, but in testing a pond you couldn't carry kept you stuck there until you picked up. It costs one stroke. **Out of bounds** drops you back in where it went out, also one stroke.
 - **Picked up at par + 5**, with no shame in it.
 - **Prizes, never fines:**
