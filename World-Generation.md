@@ -38,9 +38,9 @@ settlementAt(i, j) {
   const r2 = rand2(i, j, this.seed, 12);
   // Always put a town at the spawn intersection so the start is lively.
   const forced = i === 0 && j === 0;
-  // Rule: nobody founds a town in the middle of a river
+  // Rule: nobody founds a town in the middle of a river, or in the sea
   const rv = this.riverRaw(i * HIGHWAY, j * HIGHWAY);
-  const flooded = rv && rv.mask > 0.2 && rv.dist < 200;
+  const flooded = (rv && rv.mask > 0.2 && rv.dist < 200) || this.coast(i * HIGHWAY, j * HIGHWAY) < 300;
   if (forced || (r < 0.55 && !flooded)) {
     let kind, peak, radius;
     if (forced || r < 0.1) { kind = 'city'; peak = 0.95 + r2 * 0.1; radius = 420 + r2 * 160; }
@@ -200,6 +200,10 @@ describe(x, z) {
 ```
 
 The order is the priority: a town beats a site, a site beats a river, and so on.
+
+## The sea
+
+The land is lifted 18 m (`LAND_LIFT`) above sea level and, within 700 m of the coast, blends into a beach or a cliff; settlements aren't founded within 300 m of the sea, and seaside towns sprawl down to it. All of that is on [The sea and the coast](The-Sea-And-Coast).
 
 ## Related
 

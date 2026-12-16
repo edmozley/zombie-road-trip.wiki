@@ -15,6 +15,7 @@ The game is simple: drive, shoot zombies, find petrol. The code that builds the 
 | Page | What it covers |
 |---|---|
 | [Architecture](Architecture) | The files, how a frame runs, how data flows from `World` to the screen |
+| [The sea and the coast](The-Sea-And-Coast) | Continents ~10 minutes apart by boat, coast(), beaches and cliffs, countries, seafronts, harbours, viewpoints |
 | [World generation](World-Generation) | Noise, settlements, urban density, zones, biomes, and the four height layers |
 | [Rivers and bridges](Rivers-And-Bridges) | Distance-to-river from a noise gradient, levees, the humped deck, three bridge types, boatyards and speedboats |
 | [Chunks and streaming](Chunks-And-Streaming) | `GeoBuilder`, building a chunk, the time-budgeted `ChunkManager`, colliders |

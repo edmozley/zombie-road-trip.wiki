@@ -7,6 +7,7 @@
 
 **The world**
 - [World generation](World-Generation)
+- [The sea and the coast](The-Sea-And-Coast)
 - [Rivers and bridges](Rivers-And-Bridges)
 - [Chunks and streaming](Chunks-And-Streaming)
 - [The ground shader](Ground-Shader)

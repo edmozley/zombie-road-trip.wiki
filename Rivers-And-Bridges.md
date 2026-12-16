@@ -41,7 +41,10 @@ river(x, z) {
   if (half < 2 || raw.dist > half + RIVER_BANK + 25) return null;
   // Water level follows a smoothed version of the land, 3m below it
   ...
-  return { dist: raw.dist, half, W: smooth - 3 };
+  // rivers run down to meet the sea: their water level falls to just
+  // above sea level over the last 1.5 km
+  const W = lerp(SEA + 0.3, smooth + LAND_LIFT - 3, smoothstep(0, 1500, sc));
+  return { dist: raw.dist, half, W };
 }
 ```
 

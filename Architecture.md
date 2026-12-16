@@ -26,6 +26,7 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `shop.js` | ~270 | The gun shop page and its own turntable renderer |
 | `compounds.js` | ~270 | Walled compounds and food depots built into chunks, and the compounds' turrets. See [Compounds and missions](Compounds-And-Missions) |
 | `missions.js` | ~230 | The job board and jobs: food runs, passengers, rescues |
+| `seaside.js` | ~330 | Seafronts, harbours and viewpoints. See [The sea and the coast](The-Sea-And-Coast) |
 | `boatyards.js` | ~170 | Boatyards on the rivers: where, and what's in one. See [Rivers and bridges](Rivers-And-Bridges#boatyards-and-speedboats) |
 | `rail.js` | ~330 | Railways: the network, the track's height profile, viaduct and stations, trains to a timetable. See [Railways](Railways) |
 | `dragon.js` | ~330 | The dragon: when it comes, the hunt, fire, being shot down, its wireframe. See [The dragon](The-Dragon) |

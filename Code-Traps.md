@@ -107,7 +107,15 @@ Collision lookups only search chunks within ~8 m. Register a collider from a chu
 
 A step is narrower than the 3 m `floorAt` minimum, so steps are marked `floor`. And with steep risers the step after next is inside your body's width and over 0.6 m up, so on a staircase (`stair`) floors up to 1 m above you aren't walls. Miss either and you stand at the bottom of the stairs forever.
 
-## 25. Known gaps (not bugs yet, but they will be)
+## 25. Everything asks coast()
+
+Every height lookup now asks how far it is from the sea, thousands of times a chunk. The first version doubled chunk build time by building string keys to find nine continents per call. Keep `coast()` cheap (nearby continents to hand, distance-only rejection, no noise deep inland), and measure calls per chunk before adding anything to it. See [The sea and the coast](The-Sea-And-Coast#coastx-z-metres-inland).
+
+## 26. Heights moved up 18 m
+
+The land sits `LAND_LIFT` above sea level now. Any absolute height (the tree line, where rock and snow start, anything placed at a fixed y) has to allow for it, or the trees stop growing on gentle hills.
+
+## 27. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 
