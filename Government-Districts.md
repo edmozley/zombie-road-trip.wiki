@@ -207,6 +207,21 @@ export function grandHouse(T, mu, rnd, o = {}) {
 
 In the 25 countries round home, all 25 districts build without errors. Chunks build in 2.5 to 6 ms; the worst is 10.1 ms, the first district built, which also pays for compiling and laying out.
 
+## Standing up properly
+
+The first Modernist ministries stood on pencil-thin stilts with nothing under them, their sun-shade fins were bare lines floating 0.9 m off the glass, and the bowl balanced on a thin stem. They read as "windows with no building behind". The rule now:
+
+```js
+// a glass slab on pilotis, sun-shade fins on the front on some.
+// Rule: it must visibly stand on something - square columns you'd trust,
+// a glazed lobby and a stair core at ground level carrying it, and a
+// solid underside (an open box would show its insides from below)
+```
+
+The Brutalist ziggurat's overhanging tiers and raised slabs got undersides too, and the bowl sits on a broad drum.
+
+![Modernist ministries on proper supports](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/gov-modernist-fixed.png)
+
 ## The six architectures
 
 Each style supplies `seat` and `ministry` (`BUILD[style]` in `capitol.js`) and a set of monuments (`MONUMENTS[style]`, drawn by `MON`). This table shows each style's signature design:

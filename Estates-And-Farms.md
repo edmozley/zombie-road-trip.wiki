@@ -13,15 +13,27 @@ Two kinds of countryside life, built in very different ways:
 
 ### Where: the leftover part of the roll
 
-Every 800 m highway cell rolls once to decide whether it gets an industrial site (45% did). Estates take **the next 15% of that same roll**, and only where the land suits them:
+Every 800 m highway cell rolls once to decide whether it gets an industrial site (45% did). Estates take **the next 15% of that same roll**, and only where the land suits them (racetracks and derby stadiums later took the slices after that, the same way - see [Racing and the derby](Racing-And-Derby)):
 
 ```js
 const first = rnd();
 // Rule: billionaire ESTATES only take cells that no industry wanted (the
-// next 15% of the roll), so adding them moved no airport or power station
-if (first > 0.6) return null;
+// next 15% of the roll), so adding them moved no airport or power station;
+// RACETRACKS and DERBY stadiums take the slices after that, the same way
+if (first > 0.76) return null;
 const H = HIGHWAY, cx0 = i * H, cz0 = j * H;
 const corners = [this.settlementAt(i, j), this.settlementAt(i + 1, j), this.settlementAt(i, j + 1), this.settlementAt(i + 1, j + 1)];
+if (first > 0.6) {
+  const bb = this.biome(cx0 + H / 2, cz0 + H / 2);
+  if (bb.mountain > 0.35) return null;                         // they need level ground
+  if (first > 0.71) {
+    // a derby stadium draws its crowd from a town: one within a cell
+    let near = false;
+    for (let a = i - 1; a <= i + 2 && !near; a++) for (let c = j - 1; c <= j + 2; c++) { const st = this.settlementAt(a, c); if (st && st.kind !== 'village') { near = true; break; } }
+    return near ? this.placeSite(i, j, 'derby', rnd) : null;
+  }
+  return this.placeSite(i, j, 'race', rnd);
+}
 if (first > 0.45) {
   // out in the countryside: no town or city at any corner, not in the
   // desert, not up in the mountains

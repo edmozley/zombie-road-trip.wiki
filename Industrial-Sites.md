@@ -58,7 +58,7 @@ The rules build a weighted list of what's *allowed*, then one roll picks from it
 
 ```js
 // footprint: L along the gate side, D deep
-const DIMS = { airport: [580, 320], spaceport: [520, 500], military: [420, 360], power: [360, 320], solar: [380, 340], wind: [600, 600], estate: [260, 220] };
+const DIMS = { airport: [580, 320], spaceport: [520, 500], military: [420, 360], power: [360, 320], solar: [380, 340], wind: [600, 600], estate: [260, 220], race: [520, 340], derby: [240, 200] };
 ```
 
 It tries up to 16 placements, cycling the gate through north, east, south and west, until `siteOk()` passes: clear of towns plus a buffer, flat (within 24m, except wind farms), and dry. Each placement gets an **access road** from the nearest highway to the gate, snapped to the 50m street grid so it meets the highway at a proper T-junction, and that road must not cross a river either.

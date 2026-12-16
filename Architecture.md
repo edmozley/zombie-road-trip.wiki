@@ -31,6 +31,8 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `rail.js` | ~330 | Railways: the network, the track's height profile, viaduct and stations, trains to a timetable. See [Railways](Railways) |
 | `dragon.js` | ~330 | The dragon: when it comes, the hunt, fire, being shot down, its wireframe. See [The dragon](The-Dragon) |
 | `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
+| `arena.js` | ~260 | Racetrack and derby stadium layouts. See [Racing and the derby](Racing-And-Derby) |
+| `events.js` | ~290 | The races and derbies: AI, progress, prizes |
 | `capitol.js` | ~880 | Government districts and their six architectures. See [Government districts](Government-Districts) |
 | `detail.js` | ~290 | Close-up detail on town and city buildings. See [Close-up detail](Close-Up-Detail) |
 | `navy.js` | ~800 | Coastal forts and naval bases. See [Forts and naval bases](Forts-And-Naval-Bases) |
@@ -79,7 +81,7 @@ function frame() {
     if (started && !riding) shoot(dt);
     zombies.update(dt, car, viewDist(), time, onFoot ? player : null);
     fx.update(dt, time, who, target, viewDist(), (f) => {
-      player.draw(f); grenades.draw(f); dragon.draw(f); turrets.draw(f);
+      player.draw(f); grenades.draw(f); dragon.draw(f); turrets.draw(f); events.draw(f, time);
       ...   // and the trains near you
     });
     updateCamera(dt);
@@ -117,7 +119,7 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { animals, saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { nearShop = s; openShop(); },
+window.zrt = { animals, events, saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { nearShop = s; openShop(); },
   fleet, toggleVehicle, vehicleNearby, input, grenades, TAKEN, dragon, missions, turrets, compoundAt, openBoard, setFoot: (v) => { ... },
   ...
   settle: () => { ... },
