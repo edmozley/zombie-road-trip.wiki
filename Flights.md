@@ -353,7 +353,7 @@ function fly(dt) {
 ```
 
 - **Streaming:** the world only loads around the plane while it's within 520 m of the ground. When the plane drops below that on the approach, the ground under it streams in nearest-first within the usual 5 ms budget.
-- **The far view:** at cruise height the fog draws back to about 6 km, so the [far view](Fast-Jets#the-far-view) shows the land below through gaps in the cloud deck: highways, coastlines and towns.
+- **The far view:** at cruise height the fog draws back to about 6 km, so the [far view](Fast-Jets#the-far-view) shows the land below through gaps in the cloud deck: hills, woods, rivers, highways, coastlines and towns as blocks. Over the sea it's open water with faint wave crests (until 16 Dec it was a plain grid, land and sea alike).
 - **The cloud deck** (`sky.setDeck`): 150 flat clusters (icosahedron detail 0) in a 2.4 km field that wraps round the camera, 260 m below the cruise. It's built the first time you fly, and fades in and out over 4 s.
 - **Switched off while you fly:**
   - zombies, above 300 m

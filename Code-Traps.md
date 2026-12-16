@@ -166,6 +166,8 @@ A visit starts on the highway in the vehicle you were last in. A boat, a fighter
 - **Smoothing counts samples, not metres:** keep a path's samples evenly spaced (autoland's curve and final are one resampled line), and let the ground-clearance height win after smoothing, or it dips into hilltops.
 - **The jet's chase camera smooths its offset, not its position:** at 400 m/s a lagging camera falls hundreds of metres behind.
 - **The far view's hole follows the streaming centre, not the camera:** on an airliner at cruise nothing streams, and a camera-centred hole would open onto nothing.
-- **The far view's fog stops short of its tiles** (`FAR.fog` 14 km, tiles 16 km), or their edge shows against the sky.
+- **The far view's fog stops short of its tiles** (`FAR.fog` 11.5 km, tiles 13 km), or their edge shows against the sky.
+- **The far view draws only what's there** (16 Dec): no lattice of plain grid lines - from an airliner that was all you saw between towns and across the sea. Its slots are sized from measured use (bigger ones crashed a GPU process), its colours are four bytes (never three: Windows' GPUs convert those), and what stands up has its own, bigger hole so it can't poke up beside the real buildings.
+- **A local `far` shadowed the far view in `applyQuality`** (it was the fog distance): it's `fogFar` now. Name locals so they can't hide a module-level object.
 - See [Flights](Flights) and [Fast jets](Fast-Jets).
 
