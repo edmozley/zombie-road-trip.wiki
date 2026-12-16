@@ -35,8 +35,11 @@ High-speed lines between cities, on viaducts beside the highways, with solid tra
 //  - Pillars only at block midpoints (multiples of 50 m plus 25), never
 //    where a side street crosses.
 //  - A station at each end, 200 m out from the city's junction (so not in
-//    the junction), with a lift tower straight down from the platform to
-//    the pavement. Named after the city and the side: "Dunbridge North".
+//    the junction). Named after the city and the side: "Dunbridge North".
+//    You get up to the road-side platform by the steps at its town end
+//    (25 cm risers: low enough to walk up like any slope) or the lift (E at
+//    its street door); you wait on the platform and board when the train's
+//    in (E). Getting off puts you on the platform at the other end.
 //  - One train per line shuttles back and forth to a timetable: up to 70 m/s
 //    (about 157 mph), smooth acceleration and braking, 20 s at each end. Its
 //    position is worked out from the clock, so it's always where it should
@@ -162,6 +165,20 @@ const ce = Math.max(sideClearance(world, true, X1, mz), rc.e), cs = Math.max(sid
 
 Everything in a block - houses, shops, compounds, trees, boulders - is placed inside the lot, so moving the lot's edge moves all of it. Tested along four lines: nothing taller than 3 m anywhere under the deck or its stations (the only things there are wrecks on side streets passing under, and bridge railings at junctions).
 
+## Which chunk builds it
+
+Collision lookups (`collidersNear`, `blocked`) only search chunks within about 8 m of where you are. So anything solid has to be registered by the chunk it stands in. The track is 14 m west or north of its highway - in the chunk *beside* the one that owns the road's centre line - so that's the chunk that builds it:
+
+```js
+export function buildRail(world, b, out, x0, z0) {
+  const md = (v) => ((v % HIGHWAY) + HIGHWAY) % HIGHWAY;
+  if (md(x0 + CHUNK) === 0) trackChunk(world, b, out, railLine(world, true, (x0 + CHUNK) / HIGHWAY, Math.floor(z0 / HIGHWAY)), z0);
+  if (md(z0 + CHUNK) === 0) trackChunk(world, b, out, railLine(world, false, (z0 + CHUNK) / HIGHWAY, Math.floor(x0 / HIGHWAY)), x0);
+}
+```
+
+This was a real bug for a while: when the track moved off the road it was still built by the highway's chunk, and every pillar, lift tower and platform was a ghost you could drive through (the "nothing in the strip" test read chunk data directly, so it didn't notice; a test that drives a car at a pillar does). The same rule along the line: a station's platform floor and steps are registered piece by piece by whichever chunk each piece stands in (`stationFloors`), because the steps reach 92 m from the station's middle.
+
 ## Track, pillars and stations
 
 `buildRail` runs from the chunk that owns the highway's centre line - the same chunk that draws the road - and draws the deck (solid faces, so it hides what's behind), rails, sleepers, the overhead wire and masts:
@@ -214,26 +231,101 @@ this.faces.frustumCulled = false;
 
 `drawTrain` adds a quad for each side of each car, the ends, and the nose - about 108 triangles a train. One extra draw call for every train in view, and a few hundred points rewritten a frame. The same buffer could make the dragon or the figure on foot solid too.
 
-## Boarding and riding
+## Getting on: steps, a lift, a platform
+
+![The steps up to a station](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/station-steps.png)
+
+A station is somewhere you walk into. The road-side platform is a floor; steps climb to it from the pavement at its town end; a lift tower stands at its middle. You wait on the platform and board from it.
 
 ```js
-// ---- trains: the lines near you, whether you're riding one
-let railLines = [], railT = 0, riding = null;
-const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-// the station door you're standing at (on foot, on the pavement)
-function platformNearby() {
+// Steps from the pavement up to the platform, at its town end (towards the
+// city's junction), in line with it, with handrails both sides. Rules: 35 cm
+// treads, and risers of 25 cm where there's room, steeper (up to 45 cm) for a
+// tall station - side streets cross the highway at multiples of 50 m, so the
+// steps get 74 treads (26 m) before the next one. Any rise up to 0.6 m is
+// walked like a slope (player.js), and the lift serves anything taller.
+// TRAP: colliders are only found in chunks within ~8 m of where you are, so
+// a 132 m platform and steps 66-92 m from the station's middle must be
+// registered by the chunk each piece stands in - not all by the station's
+// chunk - or you walk straight through them.
+function stationFloors(world, b, out, line, end, v0) {
+  const sc = end ? line.s1 : line.s0, half = 66, top = railY(world, line, sc) + 1;
+  const lo = Math.max(v0, sc - half), hi = Math.min(v0 + 100, sc + half);
+  if (lo < hi) {
+    const pa = railPos(line, lo, -(HIGHWAY_HALF + 5.3)), pb = railPos(line, hi, -(HIGHWAY_HALF + 2.4));
+    out.colliders.push({ x0: Math.min(pa[0], pb[0]), z0: Math.min(pa[1], pb[1]), x1: Math.max(pa[0], pb[0]), z1: Math.max(pa[1], pb[1]), top, bottom: top - 2, floor: true, stair: true });   // the steps' top landing
+  }
+  steps(world, b, out, line, end, sc, half, top, v0);
+}
+
+function steps(world, b, out, line, end, sc, half, top, v0) {
+  // how high the steps climb: measured where a full flight would land (74
+  // treads out), plus a little, so the bottom step meets the pavement
+  const [fx, fz] = railPos(line, sc + (end ? 1 : -1) * (half + 74 * 0.35), -(HIGHWAY_HALF + 3.8));
+  const H = top - world.height(fx, fz) + 0.5;
+  const dir = end ? 1 : -1, rise = Math.min(0.45, Math.max(0.25, H / 74)), tread = 0.35, u0 = -(HIGHWAY_HALF + 5.0), u1 = -(HIGHWAY_HALF + 2.6);
+```
+
+Walking up them needed two changes to how floors work:
+
+- **Narrow floors.** `floorAt` normally ignores anything narrower than 3 m (so lamp posts and tree trunks aren't floors). A step is 35 cm deep, so colliders can be marked `floor: true` to count anyway.
+- **Steep stairs.** Your body is 90 cm wide and a tread is 35 cm, so the step *after next* is inside your width - and with risers over 30 cm it's more than 0.6 m up, which counted as a wall. On a staircase (`stair: true`, which includes the platform as the top landing) steps up to 1 m above you never block you; your feet still climb one at a time.
+
+```js
+// TRAP: a floor you can step up onto is never a wall - and on a
+// staircase nor are steps up to 1 m above you: with steep risers the
+// step after next is 0.6 m+ up and inside your own width, and it would
+// stop you dead. Your feet still climb one step at a time (floorAt).
+if (c.floor && c.top <= this.pos.y + (c.stair ? 1.0 : 0.6)) continue;
+```
+
+![On the platform, the train in](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/station-platform.png)
+
+Where you are at a station decides what E does:
+
+```js
+// Where you are at a station, if you're at one: at the lift's street door
+// ('door'), or up on the platform ('platform', with `lift` true when you're
+// by the lift's top)
+function stationSpot() {
   if (!onFoot || riding || !player.onGround) return null;
-  for (const ch of chunks.chunks.values()) for (const p of ch.platforms) if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < 3.2) return p;
+  const x = player.pos.x, y = player.pos.y, z = player.pos.z;
+  for (const ch of chunks.chunks.values()) for (const p of ch.platforms) {
+    const r = p.plat;
+    if (r && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && Math.abs(y - p.top) < 0.5) return { p, where: 'platform', lift: Math.hypot(p.lift[0] - x, p.lift[1] - z) < 3 };
+    if (Math.hypot(p.x - x, p.z - z) < 3.2 && y < p.top - 3) return { p, where: 'door' };
+  }
   return null;
 }
-function boardTrain(p) {
-  const st = trainAt(p.line, time);
-  if (st.end !== p.end) { hud.message(`The train to ${p.dest} is due in ${mmss(nextAt(p.line, p.end, time))}`, 2.5); return; }
-  riding = { line: p.line };
-  player.active = false;
-  unlockMouse();
-  mouseFire = false;
-  hud.message(`All aboard for ${p.dest}`, 2.5);
+const platformNearby = () => { const s = stationSpot(); return s && s.p; };
+// the lift: up from the street door to the platform, or back down
+function lift(p, up) {
+  if (up) { player.pos.set(p.lift[0], p.top, p.lift[1]); hud.message(`${p.name} - trains to ${p.dest}`, 2); }
+  else { player.pos.set(p.x, world.height(p.x, p.z), p.z); hud.message('Ground floor', 1.2); }
+  player.vel.set(0, 0, 0); player.vy = 0; player.onGround = true;
+}
+// E at a station: lift up, board, or lift down
+function stationKey(spot) {
+  const p = spot.p, st = trainAt(p.line, time);
+  if (spot.where === 'door') return lift(p, true);
+  if (st.end === p.end) return boardTrain(p);
+  if (spot.lift) return lift(p, false);
+  hud.message(`The train to ${p.dest} is due in ${mmss(nextAt(p.line, p.end, time))}`, 2.5);
+}
+```
+
+Tested at six stations: up 9 to 27 m of steps in 4-7 s, along the platform, and back down unhurt; and in the game the whole route - street door, lift up, wait, board, ride, step off at the far end.
+
+## Riding
+
+```js
+// on the train: you go where it goes
+function ride(dt) {
+  const L = riding.line, st = trainAt(L, time);
+  const [x, z] = trackPos(L, st.s, 0);
+  player.pos.set(x, railY(world, L, st.s) + 1.5, z);
+  player.vel.set(0, 0, 0); player.vy = 0; player.onGround = true;
+  riding.st = st;
 }
 ```
 

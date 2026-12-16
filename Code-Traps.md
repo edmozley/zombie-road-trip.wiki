@@ -99,7 +99,15 @@ A compound's whole walled area is "blocked" - but only when zombies ask (`blocke
 
 The railway's deck height was first smoothed per point over a window. Twice it produced a sudden step: once from a "right under it" term that copied every step in the road, once from a high point entering the window's edge. Any profile that has to be smooth should be computed along the whole line at once (forward and backward passes, running sums) - see [Railways](Railways#the-height-of-the-track). The TRAP comment in `rail.js` marks it.
 
-## 23. Known gaps (not bugs yet, but they will be)
+## 23. Colliders belong to the chunk they stand in
+
+Collision lookups only search chunks within ~8 m. Register a collider from a chunk 14 m away and nothing ever finds it: that's how, for a while, every railway pillar, lift tower and platform was a ghost you could drive through (the railway had moved beside the road but was still built by the road's chunk). Long things (a 132 m platform, steps 92 m from a station's middle) must be registered piece by piece by the chunk each piece is in. Test solidity by bumping into things, not by reading the chunk's collider list. See [Railways](Railways#which-chunk-builds-it).
+
+## 24. Stairs need two floor rules
+
+A step is narrower than the 3 m `floorAt` minimum, so steps are marked `floor`. And with steep risers the step after next is inside your body's width and over 0.6 m up, so on a staircase (`stair`) floors up to 1 m above you aren't walls. Miss either and you stand at the bottom of the stairs forever.
+
+## 25. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 
