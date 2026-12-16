@@ -20,7 +20,7 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `geo.js` | ~200 | `GeoBuilder` (faces, decals, lines, surface weights) and 2D footprint helpers |
 | `ground.js` | ~210 | One `ShaderMaterial` for every face in the world |
 | `car.js` | ~360 | Arcade physics, collisions, the car model, the cockpit interior |
-| `player.js` | ~210 | On foot: walking, jumping, collisions, the pistol and the figure. See [On foot](On-Foot) |
+| `player.js` | ~190 | On foot: walking, jumping, collisions, the pistol and the figure. See [On foot](On-Foot) |
 | `zombies.js` | ~230 | Spawning, AI and batched rendering |
 | `fx.js` | ~230 | Pickups, tracers, target marker, spinners, the navigation beacon |
 | `hud.js` | ~300 | DOM HUD, minimap and the NEARBY points-of-interest panel |
