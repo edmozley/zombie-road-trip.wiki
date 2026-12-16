@@ -23,6 +23,7 @@ This page is about how that's built: one vehicle object re-dressed per vehicle, 
 | `src/sites.js` | `T.vehicle`: the military vehicle park and the helipads |
 | `src/player.js` | `drop()`, the parachute, falls |
 | `src/weapons.js` | `Grenades.fire` (tank shells) and `Grenades.explode` (helicopter crashes) |
+| `src/boatyards.js` | Where speedboats are moored - see [Rivers and bridges](Rivers-And-Bridges#boatyards-and-speedboats) |
 | `src/main.js` | Taking vehicles (`vehicleNearby`, `takeVehicle`, `toggleVehicle`), vehicle guns (`shoot`), crash explosions, saving the vehicle you're in |
 
 ## One vehicle, re-dressed
@@ -69,7 +70,8 @@ A military base parks 24 tanks and 24 lorries and armoured cars. As separate mes
 ```js
 // Bake a parked vehicle into a chunk being built
 export function bakeVehicle(b, out, world, rec) {
-  const y = world.height(rec.x, rec.z);
+  // boats float: they sit at the water's surface, not on the river bed
+  const y = SPECS[rec.type].boat ? (world.waterAt(rec.x, rec.z) ?? world.height(rec.x, rec.z)) : world.height(rec.x, rec.z);
   rec.y = y;
   drawVehicle(writer(b, placer(rec, y)), rec.type, rec.col, true);
   const c = footprint(rec, y);

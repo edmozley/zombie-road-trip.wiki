@@ -26,7 +26,7 @@ function toggleVehicle() {
   ...
   if (car.speed > 4) { hud.message('Slow down to get out', 1.2); return; }
   const side = s.radius + 0.5, end = Math.max(-s.size[1], s.size[3]) + 1.2;
-  const spots = [[rx * side, rz * side], [-rx * side, -rz * side], [-fx * end, -fz * end], [fx * end, fz * end]];
+  let spots = [[rx * side, rz * side], [-rx * side, -rz * side], [-fx * end, -fz * end], [fx * end, fz * end]];
   for (const [dx, dz] of spots) {
     if (player.place(car.pos.x + dx, car.pos.z + dz, car.heading, car.pos.y)) {
       onFoot = true;

@@ -178,6 +178,100 @@ if (this.inWater) {
 
 `exp(-k × dt)` is frame-rate independent drag: the car loses the same speed per second whether the game runs at 30 or 144fps.
 
+## Boatyards and speedboats
+
+![A boatyard on the river](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/boatyard.png)
+
+`src/boatyards.js` puts a boatyard about every kilometre along the rivers, and the speedboats moored there are ordinary parked vehicles you can take.
+
+```js
+// Boatyards on the rivers, with speedboats you can take.
+//
+// Rules:
+//  - Roughly one every kilometre of river, out in the countryside (a town
+//    keeps its river for itself - and rivers narrow to nothing in town
+//    centres anyway). A chunk gets one only if the river runs close to its
+//    middle, is wide enough for boats, and the chunk beats every other river
+//    chunk within 500 m on a hash - so they're spread out, never clustered.
+//  - Never by a highway (bridges, traffic) and never in an industrial site.
+//  - Laid out across the river: a boathouse up on the bank facing the water,
+//    a gangway down to a floating jetty that reaches a third of the way out
+//    (the rest stays clear for boats to pass), one or two speedboats moored
+//    alongside it, pointing along the river. A fuel pump at the jetty (stop
+//    beside it to refuel), a supply crate by the boathouse door, a flag.
+//  - Countryside trees and boulders keep clear of it (out.avoid).
+//
+// Everything is chunk geometry, like any other building; the boats are
+// parked vehicles (bakeVehicle), taken like any other.
+```
+
+**Spacing without a plan.** Nothing knows where a river goes as a whole - it's a noise field - so the yards can't be laid out along it. Instead each chunk asks a local question: is the river near my middle and wide enough, and do I beat every other such chunk within 500 m on a hash? Exactly one chunk in any neighbourhood wins, so yards come out spread along the river at roughly regular intervals, from purely local rules:
+
+```js
+if (r && v > 0.35 && world.density(x, z) < ZONE.SUBURB) {
+  // the best river chunk within 500 m wins
+  let best = true;
+  for (let dx = -5; dx <= 5 && best; dx++) for (let dz = -5; dz <= 5; dz++) {
+    if ((dx || dz) && rand2(cx + dx, cz + dz, world.seed, 91) > v && riverHere(world, cx + dx, cz + dz)) { best = false; break; }
+  }
+  if (best) yard = layout(world, cx, cz, x, z, r);
+```
+
+Tested over a 10 x 10 km square: 30 yards, about one per 1.2 km of boatable river, the closest two 752 m apart; checking the rule for all 10,000 chunks takes 10 ms.
+
+**Which way is the bank?** The river only gives a distance to its middle line, so the yard works out "away from the river" as the gradient of that distance, steps back by the distance to find the middle, and lays everything out across the river from there: the boathouse on the bank at `half + 10`, the jetty from the bank a third of the way out (the rest stays clear for boats to pass), the boats moored alongside it pointing along the river.
+
+**A jetty that runs diagonally.** Colliders are boxes on the world's axes, and one box round a diagonal jetty would be a huge invisible wall - with the moored boats inside it. So the jetty is built in 2.5 m pieces, each with its own small box: together they hug the jetty whatever its angle, and they're a floor (`floorAt`) you can stand on.
+
+### Speedboats
+
+![A speedboat at speed](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/speedboat.png)
+
+A speedboat is a vehicle like any other (`SPECS.boat`), parked at the water's surface rather than on the river bed, and driven by `Car.sail`:
+
+```js
+// Speedboats. Rules: water only - wherever the river is too shallow (the
+// bank, a sandbar, the land) you run aground: you stop dead, and it hurts
+// if you were going fast. A rudder needs water flowing past it, so the
+// boat only turns when it's moving, and it slides through a corner. The
+// bow lifts as it speeds up; it bobs on the water when it's still.
+sail(dt, input) {
+  const s = this.spec;
+  const alive = this.health > 0, hasFuel = this.fuel > 0 && alive && this.engineOn !== false;
+  const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
+  let vF = this.vel.x * fx + this.vel.z * fz;
+  let vR = this.vel.x * -fz + this.vel.z * fx;
+  const throttle = hasFuel ? input.throttle : 0;
+  if (throttle > 0) vF += throttle * s.accel * (1 - clamp(vF / s.top, 0, 1)) * dt;
+  else if (throttle < 0) vF = Math.max(vF + throttle * (vF > 0.5 ? 18 : 6) * dt, -6);   // reverse is slow
+  vF -= vF * (0.25 + Math.abs(vF) * 0.01) * dt;                                       // water drag
+  vR *= Math.exp(-s.grip * dt);
+  this.steer += ((alive ? input.steer : 0) * s.steer - this.steer) * Math.min(1, dt * 6);
+  this.heading += this.steer * clamp(Math.abs(vF) / 8, 0, 1) * 1.6 * dt * Math.sign(vF || 1);
+  if (hasFuel) this.fuel = Math.max(0, this.fuel - (0.03 + Math.max(0, throttle) * 0.3) * s.burn * dt);
+  const nfx = Math.sin(this.heading), nfz = Math.cos(this.heading);
+  this.vel.x = nfx * vF - nfz * vR;
+  this.vel.z = nfz * vF + nfx * vR;
+  const ox = this.pos.x, oz = this.pos.z;
+  this.pos.x += this.vel.x * dt;
+  this.pos.z += this.vel.z * dt;
+  // aground? (no water here, or too shallow for the hull)
+  const w = this.world.waterAt(this.pos.x, this.pos.z);
+  if (w === null || this.world.height(this.pos.x, this.pos.z) > w - 0.5) {
+    const hit = this.speed;
+    this.pos.x = ox; this.pos.z = oz;
+    this.vel.multiplyScalar(-0.15);
+    if (hit > 10) { this.damage((hit - 10) * 1.5); this.impact = Math.max(this.impact, hit * 0.4); }
+    }
+    ...
+```
+
+- **Water only.** After every move it checks there's water under it, deep enough for the hull (0.5 m); if not, it's aground: back to where it was, the speed bounced away, and damage over 10 m/s. Tested: rammed into the bank at 22 m/s it stops dead and loses 22% health; driven for 20 s down the river it never left the water.
+- **A rudder needs speed.** The turn rate scales with forward speed up to 8 m/s, so a stopped boat doesn't turn at all (tested), and low grip lets it slide through corners.
+- **Bridges.** Bridge railings have a `bottom`, so a boat at water level passes under them.
+- **The wake** is a V of foam lines from the stern into the FX buffer, longer the faster you go.
+- **Getting off.** From a boat `toggleVehicle` tries a ring of spots round it at three distances; `place()` refuses water, so you step onto the jetty or the bank, and stays put if there's nowhere ("pull up at the bank or a jetty").
+
 ## Related
 
 - [World generation](World-Generation) - the height layers
