@@ -1,6 +1,6 @@
 # Industrial sites
 
-Airports, spaceports, military bases, power stations, solar farms and wind farms. The work is split cleanly:
+Airports, spaceports, military bases, power stations, solar farms and wind farms - and billionaire estates, which reuse all of this (see [Estates and farms](Estates-And-Farms)). The work is split cleanly:
 
 - **`world.js` decides where** a site goes and what type it is (`planSite`).
 - **`sites.js` decides the layout** inside it (`layoutSite` and one function per type).
@@ -58,7 +58,7 @@ The rules build a weighted list of what's *allowed*, then one roll picks from it
 
 ```js
 // footprint: L along the gate side, D deep
-const DIMS = { airport: [580, 320], spaceport: [520, 500], military: [420, 360], power: [360, 320], solar: [380, 340], wind: [600, 600] };
+const DIMS = { airport: [580, 320], spaceport: [520, 500], military: [420, 360], power: [360, 320], solar: [380, 340], wind: [600, 600], estate: [260, 220] };
 ```
 
 It tries up to 16 placements, cycling the gate through north, east, south and west, until `siteOk()` passes: clear of towns plus a buffer, flat (within 24m, except wind farms), and dry. Each placement gets an **access road** from the nearest highway to the gate, snapped to the 50m street grid so it meets the highway at a proper T-junction, and that road must not cross a river either.
@@ -179,9 +179,12 @@ The layout uses its own seeded PRNG, `mulberry32(hash32(s.i, s.j, world.seed * 1
 | Solar farm | Rows run east-west and every panel tilts towards the equator. Rows are spaced so one never shades the next; inverter sheds at the row ends |
 | Wind farm | Turbines in staggered rows on open hills, at least 200m apart (over three rotor diameters), all facing the prevailing westerly wind. No fence, just a small fenced substation by the gate. It doesn't need flat ground, and skips turbines that would land in town |
 
+| Billionaire estate | Only in cells no industry took. Walls, lodge and gate piers, a tree avenue, formal hedges and a fountain, the house with a portico and wings, pool, tennis court, cottages, garages with supercars, helipad, bunker with a cash stash. See [Estates and farms](Estates-And-Farms) |
+
 Each also places pickups: a site is worth driving into for ammo, petrol or repairs. And `zombies.js` spawns extra zombies inside site fences (see [Zombies and effects](Zombies-And-Effects)).
 
 ## Related
 
 - [World generation](World-Generation) - `graded()` levels sites and their access roads
 - [Code traps](Code-Traps) - the re-entry guard
+- [Estates and farms](Estates-And-Farms) - the seventh type

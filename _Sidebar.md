@@ -13,6 +13,7 @@
 - [The ground shader](Ground-Shader)
 - [Buildings and facades](Buildings-And-Facades)
 - [Industrial sites](Industrial-Sites)
+- [Estates and farms](Estates-And-Farms)
 
 **Things that move**
 - [Car, cameras and HUD](Car-And-Cameras)

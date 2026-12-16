@@ -115,7 +115,15 @@ Every height lookup now asks how far it is from the sea, thousands of times a ch
 
 The land sits `LAND_LIFT` above sea level now. Any absolute height (the tree line, where rock and snow start, anything placed at a fixed y) has to allow for it, or the trees stop growing on gentle hills.
 
-## 27. Known gaps (not bugs yet, but they will be)
+## 27. A new site type must not move the old ones
+
+Every cell's site comes from one roll. Add a type to the weighted pick and many cells roll differently, so airports and bases players know would move. Estates take only the slice of the roll that used to mean "no site" (`first > 0.45 && first <= 0.6`); the test compares every cell against the previous commit's `world.js`. See [Estates and farms](Estates-And-Farms#where-the-leftover-part-of-the-roll).
+
+## 28. farmAt must agree with buildBlock
+
+A field knows it's next to a farm by repeating `buildBlock`'s farm tests for its neighbours (`farmAt` in `chunks.js`). Add a condition to the farm branch and not to `farmAt`, and fields ring farms that aren't there. The neighbour can also be in the next highway cell, so ask for its own site.
+
+## 29. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 
@@ -125,3 +133,4 @@ From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/do
 - **Town streets dead-end at rivers**: only highways get bridges, by design for now.
 - **In the cockpit view**, the dashboard HUD covers the bottom of the steering wheel.
 - **Parked vehicle colliders are world-axis boxes**, so a vehicle parked at an angle is a little bigger to bump into than it looks.
+- **Farm animals have no colliders** and can't be hurt; the estate pool is only a decal.

@@ -31,6 +31,7 @@ Plain ES modules and Three.js r160 (kept in `vendor/`). There is no build step, 
 | `rail.js` | ~330 | Railways: the network, the track's height profile, viaduct and stations, trains to a timetable. See [Railways](Railways) |
 | `dragon.js` | ~330 | The dragon: when it comes, the hunt, fire, being shot down, its wireframe. See [The dragon](The-Dragon) |
 | `zombies.js` | ~310 | Spawning, AI, batched rendering, and how shots find them (`rayHit`, `rayHitAll`, `blast`) |
+| `animals.js` | ~200 | Farm animals: pens listed by chunks, herds kept alive near you, drawn into the FX buffer. See [Estates and farms](Estates-And-Farms#animals-animalsjs) |
 | `fx.js` | ~240 | Pickups, tracers and laser beams, target marker, spinners, the navigation beacon |
 | `hud.js` | ~360 | DOM HUD (including cash, the weapon in your hands, altitude when flying), minimap (with parked vehicles) and the NEARBY panel (gun shops, your parked vehicle) |
 | `sky.js` | ~150 | Sky dome and wrapping clouds |
@@ -112,7 +113,7 @@ const QUALITY = {
 `main.js` ends with:
 
 ```js
-window.zrt = { saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { ... },
+window.zrt = { animals, saveGame, fireOnce, world, chunks, car, zombies, scene, camera, renderer, player, showGameOver, resurrect, shop, openShop: (s) => { nearShop = s; openShop(); },
   fleet, toggleVehicle, vehicleNearby, input, grenades, TAKEN, dragon, missions, turrets, compoundAt, openBoard, setFoot: (v) => { ... },
   ...
   settle: () => { ... },

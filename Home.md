@@ -22,6 +22,7 @@ The game is simple: drive, shoot zombies, find petrol. The code that builds the 
 | [The ground shader](Ground-Shader) | One material for every face: surface encoding, grass/sand/rock/snow, four paving styles, water, lit windows |
 | [Buildings and facades](Buildings-And-Facades) | Height from density, six skyscraper styles, the window and door rules, snapping fronts to the road |
 | [Industrial sites](Industrial-Sites) | Where sites go, the local `(u, v)` frame, the layout toolkit, each site type |
+| [Estates and farms](Estates-And-Farms) | Billionaire estates (a site type that moved nothing existing), the supercar and the bunker stash; farm fields and the animals that wander, graze and run from you |
 | [Car, cameras and HUD](Car-And-Cameras) | Arcade physics, collision response, jumping off crests, the five cameras, auto-aim |
 | [Railways](Railways) | High-speed lines on viaducts beside the highways: why not over them, the clear strip, the height profile (three attempts), stations, solid trains to a timetable |
 | [Compounds and missions](Compounds-And-Missions) | Walled compounds zombies can't enter, their turrets, food depots, and the job board |

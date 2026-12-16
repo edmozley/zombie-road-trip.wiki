@@ -120,6 +120,16 @@ Two lessons from testing shots against walls in the real game:
 
 What works: **don't depend on frames.** Set up the state yourself (place the player, point `zrt.camera` where the shoulder camera would be, aimed at the target the way a player would aim), call `zrt.fireOnce()`, and read the result at once. And always include a **control**: the wall test fired the same shot once through a building (0 kills) and once in the open (4 kills). The first version "passed" the wall test while the camera was pointing the wrong way entirely, and only the failing control showed it.
 
+### When the test needs real time: post the result to PHP
+
+Under `--virtual-time-budget`, `performance.now()` doesn't move during your script, so every timing reads 0 ms. Without it, `--dump-dom` writes the page out before a long test has finished. The fix (16 Dec): run Chrome headless with no dump, and have the test page **post its result** to a two-line PHP file in `tools/`:
+
+```php
+<?php file_put_contents(__DIR__ . '/result.txt', file_get_contents('php://input'));
+```
+
+`tools/run.sh page.html` deletes `result.txt`, starts Chrome in the background with a fresh profile, waits until the file appears, kills Chrome and prints it. The stage page has a `report=1` mode that does the same after the game has run 20 frames (with `tp=x,z` to stand somewhere and `pressE=1` to press E), which is how the bunker stash and taking a supercar were tested. A logic page can also import an older copy of the source (`git archive HEAD src | tar -x -C tools/ --transform 's,^src,old,'`) to prove a change moved nothing.
+
 ## Testing from the console
 
 In a normal browser, `window.zrt` exposes `world`, `chunks`, `car`, `zombies`, `scene`, `camera` and `renderer`:
