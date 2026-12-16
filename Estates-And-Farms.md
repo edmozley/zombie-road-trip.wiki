@@ -73,32 +73,107 @@ const F = (a) => mu + sd * a, N = (a) => mu - sd * a;
 
 | v (m from the gate) | What |
 |---|---|
-| 0 | Stone wall with a coping all round (`estateWall`); gate piers with gold balls, the iron gates swung open, the lodge just inside (`estateGate`) |
+| 0 | Stone wall with a coping all round (`estateWall`); gate piers with gold balls, the gold gates swung open under a gold arch, the lodge just inside (`estateGate`) |
 | 18 - 100 | The avenue: a tree every 14 m either side of the drive (`formalTree`) |
 | 28 - 57 | Far side: the tennis court. Near side: the servants' cottages (a terrace of four) and their kitchen garden |
-| 72 - 100 | The formal garden: squares of box hedge either side of the avenue (`hedge`) |
+| 25 - 109 | Gold lamp posts along the drive (`lampPost`) |
+| 72 - 100 | The formal garden: squares of box hedge either side of the avenue (`hedge`), a statue in each (`statue`) |
 | 118 | The forecourt and the fountain (its jets are an FX spinner, `kind: 'fountain'`) |
-| 128 - 176 | The house (`mansion`): portico and steps, main block of three floors, a wing either side. Far side: the garages with three supercars in front |
-| 177 - 200 | The terrace, the pool (`pool`) with loungers, the pool house |
+| 118 | Statues either side of the forecourt |
+| 126 - 178 | The house (`grandHouse` in `mansion.js`): portico and steps, main block of three floors with the dome, a pavilion wing either side. Far side: the garages with three supercars in front |
+| 177 - 200 | The terrace and its balustrade, the pool (`pool`) with loungers, the temple pool house (`poolTemple`) |
 | 188 - 210 | Far side: helipad and helicopter. Near side: the bunker |
 | side and back walls | A belt of parkland trees 6 m inside |
 
-### The house
+### The house (`mansion.js`)
+
+The first house was a box with window outlines. The brief became "make it look magnificent": if a view can hold a whole city of buildings, one house can afford far more detail. It can: the lines all go into the chunk's one static mesh, so a house of ~15,000 lines costs about the same as a few city blocks. The only limit is chunk build time. With the house split into items anchored where they stand, the worst estate chunk takes 5.3 ms to rebuild (8.3 ms the very first time, which includes laying out the whole estate).
+
+| | |
+|---|---|
+| ![The portico](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/estate-portico.png) | ![The house at night](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/estate-night.png) |
 
 ```js
-// The big house. Main block 50 x 22 m, three floors; wings 18 m wide reach
-// back 40 m; a portico of four columns under a pediment over the front door.
-function mansion(T, mu, y) {
-  const main = [mu - 25, 140, mu + 25, 162], H = 13;
+// The billionaire's house, and the luxuries round it.
+//
+// A classical country house built the way the town buildings are (a wall
+// frame: metres along the wall, height, metres out from it), but with all
+// the trimmings: a rusticated ground floor, string courses, quoins, a deep
+// cornice with dentils, a balustrade with urns along the roof, sash windows
+// in moulded surrounds with pediments, a hipped slate roof with dormers and
+// chimney stacks, a dome on a windowed drum with a lantern, a portico of six
+// fluted columns on a flight of steps, and pavilion wings with pilasters.
+//
+// Everything is drawn in the site's local frame through T.P(u, y, v) (see
+// sites.js). Rules:
+//  - the front faces the gate (small v); the house is centred on the drive
+//  - windows sit in an odd number of bays so a middle bay lines up with the
+//    door, and nothing is drawn where the portico stands
+//  - the first floor is the grand one (piano nobile): tallest windows, each
+//    under a pediment, triangular and segmental in turn
+//  - most windows are lit (the family is home); glass is a lit decal
+//  - the big parts are separate items anchored where they stand, so a chunk
+//    only builds its share of the house
 ```
 
-Windows go on every face, floor by floor, with one helper shared by the house, the cottages, the lodge and the pool house:
+It's built the way the town buildings are: on **wall frames**. A face is a start corner, a direction along it and a direction out of it, so "1.5 m along, 4 m up, 0.1 m out" is one call whichever way the wall faces:
 
 ```js
-// windows round a box, floor by floor (the rectangle is world space)
-function windowRows(b, r, y, floors, fh, col, every = 3.5) {
-  const sides = [[r.x0, r.z0, r.x1, r.z0], [r.x1, r.z0, r.x1, r.z1], [r.x1, r.z1, r.x0, r.z1], [r.x0, r.z1, r.x0, r.z0]];
+// The four faces of an axis-aligned rectangle in (u, v): o = start corner,
+// d = along the wall, n = out of the wall
+function faces(u0, v0, u1, v1) {
+  return {
+    front: { o: [u0, v0], d: [1, 0], n: [0, -1], len: u1 - u0 },
+    back: { o: [u1, v1], d: [-1, 0], n: [0, 1], len: u1 - u0 },
+    left: { o: [u0, v1], d: [0, -1], n: [-1, 0], len: v1 - v0 },
+    right: { o: [u1, v0], d: [0, 1], n: [1, 0], len: v1 - v0 },
+  };
+}
+// point on a wall: a metres along, height y, out metres in front of it
+const at = (T, F, a, y, out = 0.05) => T.P(F.o[0] + F.d[0] * a + F.n[0] * out, y, F.o[1] + F.d[1] * a + F.n[1] * out);
 ```
+
+A window is lit glass, glazing bars, a surround, a sill and, on the grand first floor, a pediment:
+
+```js
+// a sash window: lit glass, glazing bars (six over six), a moulded surround,
+// a sill, and (piano nobile) a pediment: 'tri' or 'seg'
+function sash(b, T, F, a, w, y0, y1, lit, ped) {
+```
+
+`facade()` dresses one face of a block, bottom to top: rusticated joints on the ground floor, string courses, quoins up both corners, windows in an odd number of bays (the middle one lines up with the door), the cornice with dentils, and the balustrade with urns on piers:
+
+```js
+// One face of a block: rustication, string courses, quoins, windows,
+// cornice and dentils, the roof balustrade with urns.
+// skip(a, floor) leaves a window out (the portico, a door).
+function facade(b, T, F, y, floors, rnd, o = {}) {
+```
+
+The house itself: the body, then each face as its **own item** anchored on that face, so the front's lines are built by the chunk the front stands in:
+
+```js
+export function grandHouse(T, mu, rnd) {
+  const y = T.y0;
+  const M = [mu - 26, 140, mu + 26, 162], top = y + 3 * FH;
+  const P0 = mu - 11, P1 = mu + 11;                       // the portico's span
+  const MF = faces(...M);
+  const cols = [];
+  // main block: the body, then each face as its own item (spreads the build)
+  T.at(mu, 151, (b) => {
+    const r = T.aabb(...M);
+    b.box(r.x0, y - 0.5, r.z0, r.x1, top, r.z1, K.stone);
+    // a plinth course round the bottom
+    for (const F of Object.values(MF)) slab(b, T, F, -0.3, F.len + 0.3, y - 0.3, y + 0.5, 0, 0.3, K.trim, false);
+  }, [T.col(...M, top + 1)]);
+  T.at(mu, 140, (b) => facade(b, T, MF.front, y, 3, rnd, { skip: (a, f) => { const u = M[0] + a; return u > P0 - 0.5 && u < P1 + 0.5; } }));
+  T.at(mu, 162, (b) => facade(b, T, MF.back, y, 3, rnd, { french: true }));
+  for (const side of ['left', 'right']) T.at(side === 'left' ? M[0] : M[2], 151, (b) => facade(b, T, MF[side], y, 3, rnd, { bay: 3.6 }));
+```
+
+Then: the hipped slate roof with dormers and chimney stacks; a dome on a 16-sided drum with lit windows, gold ribs, a lantern and a gold ball; pavilion wings with giant pilasters and a pediment; and the portico. The portico is six fluted 12-sided columns with bases, capitals and volutes, an entablature with triglyphs and dentils, a pediment with a gold roundel and urns, and the gold double door under a lit fanlight. Its steps are real: each one is a collider marked `floor` and `stair`, so you walk up them.
+
+Round the house, `sites.js` places `lampPost` (gold, with lit lanterns) along the drive, a `statue` in each hedged garden and either side of the forecourt, a `balustrade` along the terrace with a gap for the steps to the pool, the `poolTemple`, and a gold overthrow arch over the gates.
 
 ### The bunker and its stash
 
@@ -288,7 +363,7 @@ See [Testing](Testing) for the PHP sink these tests post their results to.
 ## Known gaps
 
 - The bunker can't be entered (the portal is solid; the stash waits at the door), and the stash only stays taken until you reload.
-- The pool is a decal: you can drive over it. The house is solid like every building.
+- The pool is a decal: you can drive over it. The house is solid like every building (you can climb the portico steps, not go in).
 - Animals can't be hurt (shots and cars pass through them), zombies ignore them, and they have no colliders. Field fences are drawn but don't stop you.
 
 ## Related
