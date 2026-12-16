@@ -13,6 +13,7 @@
 - [Chunks and streaming](Chunks-And-Streaming)
 - [The ground shader](Ground-Shader)
 - [Buildings and facades](Buildings-And-Facades)
+- [Close-up detail](Close-Up-Detail)
 - [Industrial sites](Industrial-Sites)
 - [Estates and farms](Estates-And-Farms)
 

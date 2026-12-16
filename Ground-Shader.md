@@ -156,7 +156,7 @@ Two noise layers drift in different directions at different speeds, which reads 
 ```js
 // decal: true -> no polygon offset, so runways/pads drawn 10cm above the
 // ground always win against the (pushed-back) ground faces underneath.
-export function createGroundMaterial({ decal = false, shareUniforms = null } = {}) {
+export function createGroundMaterial({ decal = false, shareUniforms = null, fade = false } = {}) {
   const mat = new THREE.ShaderMaterial({
     ...
     polygonOffset: !decal, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
@@ -172,3 +172,4 @@ Normal faces are pushed slightly back in the depth buffer, so the wireframe line
 
 - [Chunks and streaming](Chunks-And-Streaming) - where surfaces are set
 - [Code traps](Code-Traps) - the sentinel interpolation trap
+- [Close-up detail](Close-Up-Detail) - the `fade` option (dithered faces) and the detail line material

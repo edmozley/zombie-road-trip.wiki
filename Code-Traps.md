@@ -131,7 +131,11 @@ When one chunk wins a hash contest among its neighbours, check the spot fits *be
 
 `bakeVehicle` and `fx.addChunk` put vehicles and pickups at `world.height()`. On a carrier deck or a reclaimed platform that's the seabed. Give the record a `deck` (vehicle) or `y` (pickup).
 
-## 31. Known gaps (not bugs yet, but they will be)
+## 31. Detail is add-only, and rebuilds keep it
+
+The close-up detail layer never replaces base geometry; change the base and the detail must follow (it shares the bay grid). And `rebuildAt` must re-add a chunk's detail at once or it blinks out for a frame. See [Close-up detail](Close-Up-Detail).
+
+## 32. Known gaps (not bugs yet, but they will be)
 
 From [docs/ROADMAP.md](https://github.com/edmozley/zombie-road-trip/blob/main/docs/ROADMAP.md):
 
