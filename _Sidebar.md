@@ -12,6 +12,7 @@
 - [Rivers and bridges](Rivers-And-Bridges)
 - [Chunks and streaming](Chunks-And-Streaming)
 - [The ground shader](Ground-Shader)
+- [Grass](Grass)
 - [Buildings and facades](Buildings-And-Facades)
 - [Close-up detail](Close-Up-Detail)
 - [Industrial sites](Industrial-Sites)
