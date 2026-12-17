@@ -10,7 +10,7 @@ Four things added together on 16 Dec (Ed: "a landing screen where you can choose
 | | |
 | --- | --- |
 | ![The start screen](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/nav-start.png) | ![The sat nav](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/nav-satnav-golf.png) |
-| Where do you want to begin? 1-8, and the zombie setting | "golf": every golf club, nearest first, with Go and Teleport |
+| Where do you want to begin? 1-9, and the zombie and dragon settings | "golf": every golf club, nearest first, with Go and Teleport |
 | ![The big arrow](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/nav-arrow.png) | ![A seat at the Colosseum](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/nav-begin-robots.png) |
 | Go: the big arrow, the distance and the place | E at the arena: high in the stands, looking down on the show |
 
@@ -19,7 +19,7 @@ Four things added together on 16 Dec (Ed: "a landing screen where you can choose
 | File | What it does |
 | --- | --- |
 | `src/satnav.js` | The index (100 km, built a ring at a time), the window (search, categories, the list), `safeSpot` (where a teleport lands), `nearestSite`, `siteGate` |
-| `src/main.js` | `teleportTo`, `begin` (the start screen's choices), the seat (`takeSeat`, `seatCamera`, `leaveSeat`), `setZombieMode`, the keys (N, Z, E) |
+| `src/main.js` | `teleportTo`, `begin` (the start screen's choices), the seat (`takeSeat`, `seatCamera`, `leaveSeat`), `setZombieMode`, `setDragonMode`, the keys (N, Z, X, E) |
 | `src/hud.js` | `poiAll` (everything nearby, for the sat nav), `colour`, the big arrow |
 | `src/zombies.js` | The `flee` state |
 
@@ -164,7 +164,7 @@ A site's spot is its **gate**: the end of its access road, facing in. A town's s
 | Demolition derby | In the middle of the nearest derby arena (E to start) |
 | A billionaire's estate | At the nearest estate's gate |
 
-Each one starts with `teleportTo` to the site's gate, so the same safety rules apply. Then it moves you to the exact spot. Races and derbies swap a helicopter, boat or tank for a car. 1-8 picks a choice and Enter drives. Clicking the background no longer starts the game.
+Each one starts with `teleportTo` to the site's gate, so the same safety rules apply. Then it moves you to the exact spot. Races and derbies swap a helicopter, boat or tank for a car. 1-9 picks a choice and Enter drives. 9, Go skiing (17 Dec), puts you on foot at the bottom of the nearest ski lift, your car parked a little way back - see [Mountains and skiing](Mountains-And-Skiing). Clicking the background no longer starts the game.
 
 ## A seat at the robots
 

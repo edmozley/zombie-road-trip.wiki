@@ -30,6 +30,7 @@
 - [Getting around](Getting-Around)
 - [People](People)
 - [Traffic and the sky](Traffic-And-The-Sky)
+- [Mountains and skiing](Mountains-And-Skiing)
 - [Fast jets and the far view](Fast-Jets)
 - [Railways](Railways)
 - [On foot](On-Foot)

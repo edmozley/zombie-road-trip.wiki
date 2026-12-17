@@ -38,6 +38,7 @@ export const DRAGON = {
   bounty: 500,
   bored: 8,        // seconds on the ground before it gives up
   clearance: 6,    // it never flies lower than this above roofs and ground
+  escort: { r: 45, up: 12, turn: 0.55, show: 7 },   // friendly: circles you this far out, this far up, this fast (rad/s); fire for show every ~7 s
 };
 ```
 
@@ -55,8 +56,8 @@ if (burned > 0 && !flights.flight) {
   shake = Math.max(shake, 0.12);
 }
 for (const e of dragon.events) {
-  if (e.type === 'arrive') hud.message('A DRAGON! Land, or shoot it down', 3.5);
-  if (e.type === 'leave') hud.message('The dragon has lost interest. For now.', 2.5);
+  if (e.type === 'arrive') hud.message(dragon.friendly ? 'A dragon - a friendly one. It keeps you company' : 'A DRAGON! Land, or shoot it down', 3.5);
+  if (e.type === 'leave') hud.message(dragon.friendly ? 'The dragon flies off home' : 'The dragon has lost interest. For now.', 2.5);
   if (e.type === 'killed') { player.inv.cash += DRAGON.bounty; hud.message(`DRAGON DOWN! +£${DRAGON.bounty}`, 3); }
   if (e.type === 'crash') grenades.explode(e.x, e.y, e.z, 12);
 }
@@ -163,3 +164,43 @@ At 100 health that's about 3 seconds of the army helicopter's chain gun, 10 of t
 - [Vehicles and helicopters](Vehicles-And-Helicopters) - flying, the parachute, roofs
 - [Weapons and gun shops](Weapons-And-Gun-Shops) - what you shoot it with on foot
 - [Zombies and effects](Zombies-And-Effects) - the FX buffer it's drawn into
+
+## A friendly dragon (17 Dec)
+
+Ed: "let's have a toggle to make the dragon friendly not". A setting on the start screen (DRAGON: Hostile / Friendly), **X** in the game, saved in `localStorage` (`zrt-dragon`).
+
+![The friendly dragon circling a helicopter](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/dragon-friendly.png)
+
+```js
+//  - Or it's friendly (a setting: the start screen, or X in the game): it
+//    still comes when you've been up a minute, but to keep you company - it
+//    circles round you (DRAGON.escort), breathes fire into the sky now and
+//    then for the show, never at you, and it's no target: your guns don't
+//    lock on to it and your shots go through. It leaves when you land.
+```
+
+It still comes after a minute in the air, but instead of making passes it circles you, a little above:
+
+```js
+      } else if (this.friendly) {
+        // keeping you company: round and round you, a little above
+        const a = this.t * DRAGON.escort.turn;
+        _w.set(tx + Math.cos(a) * DRAGON.escort.r - this.pos.x, ty + DRAGON.escort.up - this.pos.y, tz + Math.sin(a) * DRAGON.escort.r - this.pos.z);
+        const d = _w.length();
+        _w.divideScalar(d || 1);
+        speed = Math.min(DRAGON.speed * 1.3, 18 + d * 0.9);
+        this.boredT = aloft ? 0 : this.boredT + dt;
+        if (this.boredT > DRAGON.bored) { this.state = 'leaving'; this.stateT = 0; this.events.push({ type: 'leave' }); }
+        // fire for the show, straight ahead, never at you
+        this.cool -= dt;
+        if (this.cool <= 0 && dist > 25 && this.dir.dot(_v) < 0.5) { this.breath = 1.2; this.cool = DRAGON.escort.show + Math.random() * 3; }
+```
+
+It's no target: the guns' lock-on asks `dragon.target` (not `dragon.alive`), `rayHit` returns nothing and `hit` is refused, so grenades and shells can't hurt it either:
+
+```js
+  get target() { return this.alive && !this.friendly; }
+```
+
+Tested over 60 simulated seconds each way: friendly - a steady 48 m from you, 0 s of fire on you, fire for show, not a target; hostile - passes from 3 m to 481 m, 3.4 s of fire on you, a target.
+

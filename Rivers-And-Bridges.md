@@ -34,13 +34,20 @@ riverRaw(x, z) {
 river(x, z) {
   const raw = this.riverRaw(x, z);
   if (!raw || raw.mask <= 0) return null;
+  const sc = this.coast(x, z);
+  if (sc < -20) return null;                        // it has reached the sea
+  // Rule: rivers rise in the foothills of a range (no gorges through the peaks)
+  const E = this.rangeEnv(x, z, this._who, this._raw);
+  if (E >= RANGE.river[1]) return null;
   // Rule: rivers dwindle away entering a town centre
   const d = this.density(x, z);
   const town = 1 - smoothstep(0.15, 0.3, d);
-  const half = (6 + 7 * (this.nRiverWidth(x * 0.002, z * 0.002) * 0.5 + 0.5)) * raw.mask * town;
+  const half = (6 + 7 * (this.nRiverWidth(x * 0.002, z * 0.002) * 0.5 + 0.5)) * raw.mask * town * (1 - smoothstep(RANGE.river[0], RANGE.river[1], E));
   if (half < RIVER_MIN || raw.dist > half + RIVER_BANK + 25) return null;
   // Water level follows a smoothed version of the land, 3m below it
-  ...
+  const b = this.biome(x, z);
+  let smooth = this.nHeight(x * 0.0022, z * 0.0022) * 0.533 * (14 + 70 * b.mountain);
+  if (d > 0.01) smooth = lerp(smooth, this.nPlateau(x * 0.0008, z * 0.0008) * 12, smoothstep(0.01, 0.16, d));
   // rivers run down to meet the sea: their water level falls to just
   // above sea level over the last 1.5 km
   const W = lerp(SEA + 0.3, smooth + LAND_LIFT - 3, smoothstep(0, 1500, sc));

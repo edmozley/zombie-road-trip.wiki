@@ -174,6 +174,11 @@ A visit starts on the highway in the vehicle you were last in. A boat, a fighter
   - a flat site's platform eases out over 45 m, but `siteAt` only finds the site of the point's own 800 m cell: an arena or government district on a cell line ended in a 2-3 m step. `graded()` now looks in the neighbouring cells near an edge (safe: site planning only reads `baseHeight`).
   - a river dwindling into a town centre stopped dead (null) while its channel was still 3-4 m deep: `ground()` fades the channel out before `RIVER_MIN`.
   - `shore()` switched where the land takes over on `k > 0.5`: now a smooth blend.
+- **Roads end at a mountain range like at the coast** (`world.roadEnds`): the chunk builder's highway loop, the ground shader's road band (w = 2), petrol stations, traffic and railway planning all ask it. Add something that lives on highways and it must ask too. See [Mountains and skiing](Mountains-And-Skiing).
+- **How far you see is measured from the lowlands** (`LOWLAND`), not the ground under you: on a summit the ground is a couple of metres down, and the terrace would have been street level.
+- **A ski lift's top station never goes behind the hotel** - the cable crossed the terrace's view; and the hotel is squared to the grid (colliders are boxes).
+- **The far view sinks deeper in a range** (`FAR.rangeSink`): its 200 m samples miss the ridges, and the coarse surface poked through the real mountain.
+- **A friendly dragon is no target:** lock-on asks `dragon.target`, never `dragon.alive`.
 - **An arena gate's wall face is cut to the vault** (`cutFace`): draw it whole again and the tunnel is a black wall you can drive through. See [Amphitheatres](Amphitheatres).
 - **Traffic gives way to whoever is nearest the middle of the junction** (16 Dec), never "to the right": four cars at a crossroads would each wait for the next forever. Any fixed tie-break order will do.
 - **Overhead airliners are drawn nearer than they are,** scaled down to match, in their own buffers with fog off: at street level the fog and the camera's far plane are both under 1 km and would hide them.

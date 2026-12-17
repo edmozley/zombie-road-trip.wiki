@@ -33,20 +33,32 @@ Highways run every 800m in both directions. Each intersection rolls once for not
 
 ```js
 settlementAt(i, j) {
-  ...
+  const key = i + ',' + j;
+  let s = this.settlements.get(key);
+  if (s !== undefined) return s;
   const r = rand2(i, j, this.seed, 11);
   const r2 = rand2(i, j, this.seed, 12);
+  s = null;
   // Always put a town at the spawn intersection so the start is lively.
   const forced = i === 0 && j === 0;
   // Rule: nobody founds a town in the middle of a river, or in the sea
   const rv = this.riverRaw(i * HIGHWAY, j * HIGHWAY);
-  const flooded = (rv && rv.mask > 0.2 && rv.dist < 200) || this.coast(i * HIGHWAY, j * HIGHWAY) < 300;
+  const flooded = (rv && rv.mask > 0.2 && rv.dist < 200) || this.coast(i * HIGHWAY, j * HIGHWAY) < 300
+    || this.rangeEnv(i * HIGHWAY, j * HIGHWAY) > RANGE.town;   // and nobody builds a town up in the mountains
   if (forced || (r < 0.55 && !flooded)) {
     let kind, peak, radius;
     if (forced || r < 0.1) { kind = 'city'; peak = 0.95 + r2 * 0.1; radius = 420 + r2 * 160; }
     else if (r < 0.3) { kind = 'town'; peak = 0.45 + r2 * 0.2; radius = 240 + r2 * 120; }
     else { kind = 'village'; peak = 0.26 + r2 * 0.1; radius = 130 + r2 * 60; }
-    ...
+    // Rule: a town near the sea sprawls down to it (seaside towns grow
+    // along the seafront): up to 350 m bigger within 1.2 km of the coast
+    const cst = this.coast(i * HIGHWAY, j * HIGHWAY);
+    if (cst < 1200) radius += (kind === 'village' ? 150 : 350) * (1 - Math.max(0, cst - 300) / 900);
+    // names in the country's own style (home: English)
+    const country = this.countryAt(i * HIGHWAY, j * HIGHWAY), pool = country.names || [PREFIX, SUFFIX];
+    const name = pool[0][Math.floor(rand2(i, j, this.seed, 13) * pool[0].length)] +
+      pool[1][Math.floor(rand2(i, j, this.seed, 14) * pool[1].length)];
+    s = { i, j, x: i * HIGHWAY, z: j * HIGHWAY, kind, peak, radius, name };
   }
   this.settlements.set(key, s);
   return s;

@@ -223,7 +223,7 @@ import * as THREE from 'three';
 ```
 
 ```js
-export const FAR = { tile: 2000, step: 200, radius: 13000, slots: 150, hole: 450, sink: 3, fog: 11500, contour: 30, shade: 9, bright: { day: 1, dusk: 0.8, night: 0.4 } };   // fog: as far as you see - short of the tiles, so their edge never shows
+export const FAR = { tile: 2000, step: 200, radius: 13000, slots: 150, hole: 450, sink: 3, rangeSink: 70, fog: 11500, contour: 30, shade: 9, bright: { day: 1, dusk: 0.8, night: 0.4 } };   // fog: as far as you see - short of the tiles, so their edge never shows
 ```
 
 **One buffer, many tiles.** Each tile has a fixed slot in ONE line buffer and ONE face buffer (two draw calls however many tiles). Building a tile writes its slot, fills the unused end with zeros, and uploads just that range (`addUpdateRange`). Freeing a tile zeros its slot.
@@ -268,7 +268,9 @@ The slot sizes were measured, not guessed: across 1,432 real tiles the busiest u
     const H = new Float32Array(E * E);
     for (let j = 0; j < E; j++) for (let i = 0; i < E; i++) {
       const x = x0 + (i - 1) * S, z = z0 + (j - 1) * S;
-      H[j * E + i] = w.coast(x, z) < 0 ? 0 : Math.max(0.2, w.baseHeight(x, z) - FAR.sink);
+      // sunk under the real ground so it never shows through - deeper in a mountain range, where 200 m
+      // samples miss the ridges and the coarse surface can rise above the real one between them
+      H[j * E + i] = w.coast(x, z) < 0 ? 0 : Math.max(0.2, w.baseHeight(x, z) - FAR.sink - FAR.rangeSink * w.rangeEnv(x, z, w._who, w._raw));
     ...
       // slope shading, lit from the north-west, so the hills read from above
       const gx = (H[(j + 1) * E + i + 2] - H[(j + 1) * E + i]) / (2 * S), gz = (H[(j + 2) * E + i + 1] - H[j * E + i + 1]) / (2 * S);
@@ -362,8 +364,11 @@ The slot sizes were measured, not guessed: across 1,432 real tiles the busiest u
   // (from the usual 475 m at 150 m up to 11.5 km by 1.7 km up) and the far view
   // fills in the land beyond the loaded world
   const near = viewDist() * 0.95;
-  const camH = camera.position.y - world.height(camera.position.x, camera.position.z);
-  const want = camH < 150 ? near : Math.min(FAR.fog, near + (camH - 150) * 7);
+  // measured from the ground under you, or from the lowlands if that's lower: up a
+  // mountain (a hotel terrace, the top of a ski run) the view opens out over the valley
+  const under = world.height(camera.position.x, camera.position.z), camH = camera.position.y - Math.min(under, LOWLAND);
+  // standing on a mountain it opens out faster: from a summit hotel you see the town 4 km below
+  const want = camH < 150 ? near : Math.min(FAR.fog, near + (camH - 150) * (under > LOWLAND + 100 ? 16 : 7));
   range = range ? range + (want - range) * Math.min(1, dt * 1.5) : near;
   scene.fog.far = range;
   scene.fog.near = range < near * 1.05 ? near * 0.3 : range * 0.35;
