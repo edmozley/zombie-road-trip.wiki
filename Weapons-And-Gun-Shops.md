@@ -45,6 +45,44 @@ Grenades are their own ammo: "owning" them just means having at least one (`owns
 
 `stats` on each weapon (0..1) only drive the bars in the shop. The text beside each bar comes from the real numbers.
 
+## The sniper rifle (17 Dec)
+
+Ed: "can you then add a sniper rifle as a weapon". £1,400 at any gun shop (the shop lists `WEAPON_ORDER`, so it's there with no shop code), .308 rounds in tens.
+
+| | |
+| --- | --- |
+| ![The sniper rifle](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/sniper-rifle.png) | ![Through the scope](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/sniper-scope.png) |
+| On foot with it (the white scope on top) | Right mouse held: 6x, red crosshair and range marks, the HUD still on top |
+
+```js
+  sniper: {
+    name: 'Sniper rifle', kind: 'ray', ammo: 'rifle', price: 1400,
+    damage: 4, head: 8, cooldown: 1.4, range: 500, spread: 0, knock: 22, pierce: 3, scope: 6,
+    blurb: 'Bolt action, with a 6x scope (hold the right mouse button). One shot drops anything, out to half a kilometre, and the round goes on through the next two in line.',
+    stats: { damage: 1, rate: 0.08, range: 1, area: 0.3 },
+  },
+```
+
+**`pierce`:** a round goes on through the first three zombies in line, up to a wall:
+
+```js
+  if (w.pierce) {
+    // a rifle round goes on through the first few zombies in line, up to a wall
+    const reach = chunks.rayBlock(_o, _c, w.range), hits = zombies.rayHitAll(_o, _c, reach).slice(0, w.pierce);
+    for (const h of hits) zombies.hit(h.z, h.head ? w.head : w.damage, _c.x * w.knock, 3, _c.z * w.knock);
+    const dh = dragon.rayHit(_o, _c, reach);
+    if (dh !== null) dragon.hit(w.damage * 3);
+    _end.copy(_o).addScaledVector(_c, hits.length === w.pierce ? hits[hits.length - 1].t : reach);
+    fx.tracer(_muzzle, _end, RIFLE, 0.12);
+    shake = Math.max(shake, 0.12);
+    return;
+  }
+```
+
+**The scope:** while the right mouse button is held, the camera moves to your eye (no shoulder offset), the field of view is divided by `scope`, the mouse moves finer by the same ratio, and your figure isn't drawn (you're behind the camera). The `#scope` overlay is the HUD's first child, so the HUD draws over its black surround.
+
+Tested with four zombies in a line 100-109 m out: through the scope, one round dropped three and the fourth came on. On a slope the round goes straight on - through the first one's chest and over the heads of the rest, as a real one would.
+
 ## The models
 
 Each model is a list of line segments in "model space": metres, `+z` along the barrel, `+y` up, `+x` to the left (the same handedness as the player and the car), origin where the right hand holds it. A small builder gives `box`, `tube` and `ringZ`:
@@ -227,7 +265,7 @@ While the shop is open it has the keyboard (the game's keydown handler hands eve
 
 ## Switching weapons
 
-On foot: **Q** or the mouse wheel cycles through the weapons you own; **1-5** pick one directly (in the car, 1-3 still set the quality). A crate on foot gives half a pack of whatever you're holding.
+On foot: **Q** or the mouse wheel cycles through the weapons you own; **1-6** pick one directly (in the car, 1-3 still set the quality). A crate on foot gives half a pack of whatever you're holding.
 
 ## Testing it
 

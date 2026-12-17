@@ -226,7 +226,12 @@ for (let t = 0.5; t <= back; t += 0.5) {
 ```js
 // TRAP: heading grows to the LEFT (forward = (sin h, cos h) and local +x is
 // the left side), so moving the mouse right must DECREASE it.
-player.heading -= e.movementX * MOUSE_SENS;
+const MOUSE_SENS = 0.0024;
+addEventListener('mousemove', (e) => {
+if (golf.on) { if (document.pointerLockElement === renderer.domElement) golf.aimBy(-e.movementX * 0.0015); return; }
+if (!onFoot || document.pointerLockElement !== renderer.domElement || player.health <= 0) return;
+const sens = MOUSE_SENS * (scoped ? camera.fov / 70 : 1);      // through a scope, the mouse is finer
+player.heading -= e.movementX * sens;
 ```
 
 The mouse is captured with pointer lock on the first click (which doesn't fire). Esc releases it; the next click captures it again. The arrow keys also turn and look, for anyone without a mouse.
