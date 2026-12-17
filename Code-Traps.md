@@ -178,6 +178,8 @@ A visit starts on the highway in the vehicle you were last in. A boat, a fighter
 - **How far you see is measured from the lowlands** (`LOWLAND`), not the ground under you: on a summit the ground is a couple of metres down, and the terrace would have been street level.
 - **A ski lift's top station never goes behind the hotel** - the cable crossed the terrace's view; and the hotel is squared to the grid (colliders are boxes).
 - **The far view sinks deeper in a range** (`FAR.rangeSink`): its 200 m samples miss the ridges, and the coarse surface poked through the real mountain.
+- **Farms and the fields round them ask the same `farmland` rule** (chunks.js): fields are placed next to wherever a farm would be, and once surrounded farms the snow rule had already removed - fenced crops high on a mountain.
+- **Anything drawn on the snow to guide you must be well ahead or on the HUD:** over the shoulder, the snow 5-14 m ahead is behind your own body on screen; the 5 m terrain grid also bulges over `world.height` on curved slopes (lift things 0.9 m).
 - **A friendly dragon is no target:** lock-on asks `dragon.target`, never `dragon.alive`.
 - **An arena gate's wall face is cut to the vault** (`cutFace`): draw it whole again and the tunnel is a black wall you can drive through. See [Amphitheatres](Amphitheatres).
 - **Traffic gives way to whoever is nearest the middle of the junction** (16 Dec), never "to the right": four cars at a crossroads would each wait for the next forever. Any fixed tie-break order will do.

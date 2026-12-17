@@ -26,10 +26,10 @@ Each continent already had a gentle "spine" of highlands (45-90 m). The range st
 export const RANGE = {
   width: 3600,          // envelope = exp(-(off/width)^2), off = distance from the spine's axis
   inland: [3000, 8000], // it rises from this far inland to its full height (3000: where the spine starts - no step)
-  massif: 300,          // the whole range stands this high at its axis...
-  peaks: 850,           // ...with ridged peaks on top, up to this (about 1100 m in all)
-  spacing: 4500,        // about this far between peaks
-  decay: 0.3,           // each finer octave of the ridges this much smaller (slopes: half under 19 deg, 1 in 100 over 54)
+  massif: 350,          // the whole range stands this high at its axis...
+  peaks: 1500,          // ...with ridged peaks on top, up to this (about 1800 m in all)
+  spacing: 3800,        // about this far between peaks
+  decay: 0.36,          // each finer octave of the ridges this much smaller (slopes measured: half under 28 deg, 1 in 10 over 55, 1 in 100 over 68)
   town: 0.14,           // no town is founded where the envelope is above this
   road: 0.3,            // highways end where it's above this (roadEnds)
   river: [0.04, 0.12],  // rivers fade away between these (they rise in the foothills)
@@ -67,7 +67,7 @@ ridged(x, z) {
 }
 ```
 
-The first try (2600 m apart, each octave half the last) made walls: half the range steeper than 27 degrees and the odd 77 degree cliff - a car on a vertical rock face. The numbers in `RANGE` came from measuring slopes across the home range for three settings: now half is under 19 degrees, three quarters under 29, 1 in 100 over 54 (the crags, drawn as bare rock).
+The first try (2600 m apart, each octave half the last) made walls: half the range steeper than 27 degrees and the odd 77 degree cliff - a car on a vertical rock face. The numbers in `RANGE` came from measuring slopes across the home range. The first tuning (half under 19 degrees, peaks ~1100 m) went too far the other way - Ed (17 Dec): "the mountains don't seem very steep". Measured again for four settings; now the peaks reach ~1800 m, half the range is steeper than 28 degrees, 1 in 10 steeper than 55, 1 in 100 past 68 (crags, drawn as bare rock), and the resorts still get a mix of blue, red and black runs.
 
 **What the range changes:**
 
@@ -187,6 +187,39 @@ They're coloured by their 85th percentile slope: under 0.32 blue, under 0.5 red,
 
 **The summit and the bottom station stand on levelled pads**, eased into the mountain over 40 m. `world.graded` asks `skiPadAt` - safe, because the planning only ever reads `baseHeight` (the same rule as golf courses and the sites). The summit pad ends at the hotel's front wall, so the terrace hangs out over the slope on posts.
 
+## Which way (17 Dec)
+
+Ed: "it's not clear which way to go". Every run's edges are lines in its colour on the snow with a pole every 24 m; a signpost by the top station has a board pointing at each run's start gate; each gate has an arrow on the snow. While you ski, `guide()` finds the run you're on - it sticks, so a run crossing another doesn't flip you onto it - and the point 45 m further down it:
+
+```js
+  guide() {
+    const S = this.st;
+    if (!S) return null;
+    const near = (run) => {
+      const P = run.path; let best = null;
+      for (let k = 1; k < P.length; k++) {
+        const ax = P[k - 1][0], az = P[k - 1][2], ex = P[k][0] - ax, ez = P[k][2] - az, L2 = ex * ex + ez * ez || 1;
+        const t = clamp(((S.x - ax) * ex + (S.z - az) * ez) / L2, 0, 1), d = Math.hypot(S.x - ax - ex * t, S.z - az - ez * t);
+        if (!best || d < best.d) best = { d, k };
+      }
+      return best;
+    };
+    let run = S.run, n = run && near(run);
+    if (!n || n.d > SKI.half + 25) {
+      run = null; n = null;
+      for (const u of S.r.runs) { const m = near(u); if (!n || m.d < n.d) { n = m; run = u; } }
+      S.run = run;
+    }
+    const P = run.path, on = n.d < SKI.half + 4;
+    const k = on ? Math.min(P.length - 1, n.k + Math.round(SKIING.ahead / SKI.step)) : n.k;
+    return { run, on, d: n.d, x: P[k][0], z: P[k][2], left: (P.length - 1 - n.k) * SKI.step };
+  }
+```
+
+That drives the HUD's big arrow (`hud.guideWp`: it shows over any sat nav waypoint and never "arrives") - the run's name and the distance left, or "Back to ..." off piste - and chevrons on the snow. **The chevrons first sat 5-14 m ahead and were never seen:** the camera looks over your shoulder down the slope, so that patch of snow is right behind your body on screen (and at +0.25 m the 5 m terrain grid buried them). They're 16-34 m ahead and 0.9 m up now; the big arrow is what you'll use.
+
+![The big arrow down the run](https://raw.githubusercontent.com/wiki/edmozley/zombie-road-trip/images/ski-run.png)
+
 ## Skiing (ski.js)
 
 ```js
@@ -204,6 +237,10 @@ They're coloured by their 85th percentile slope: under 0.32 blue, under 0.5 red,
 //    (groomed, even below the snowline). Off the snow you grind to a stop.
 //  - You fall if you hit anything solid, land badly or land from too high.
 //    Ski into a zombie and it goes down (your kill).
+//  - Which way: every run's edges are lines in its colour on the snow, with
+//    a pole every 24 m; a signpost at the top station points to each run's
+//    start gate; and while you ski, chevrons on the snow ahead of you point
+//    down the run you're on (or back to it, off piste) - the prompt names it
 //  - A run is timed from the summit to the bottom station: your time and top
 //    speed when you get there. E takes your skis off anywhere; E on the
 //    summit's pad (or the terrace) puts them back on.
